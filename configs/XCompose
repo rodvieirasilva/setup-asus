@@ -1,0 +1,12 @@
+# Run omarchy-restart-xcompose to apply changes
+
+# Include fast emoji access
+include "/usr/share/omarchy/default/xcompose"
+
+# Cedilla on US-International (' + c -> ç)
+<dead_acute> <C> : "Ç" Ccedilla
+<dead_acute> <c> : "ç" ccedilla
+
+# Identification
+<Multi_key> <space> <n> : ""
+<Multi_key> <space> <e> : ""

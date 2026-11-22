@@ -1,0 +1,4 @@
+port = 4242
+
+[authorized_fingerprints]
+"fb:8c:c1:bb:e7:cc:23:e7:87:f4:05:cc:14:3f:84:20:a5:f7:f4:8d:32:b8:f0:72:b0:b3:19:5e:c9:2b:5d:3f" = "5jmlq04-lnx"

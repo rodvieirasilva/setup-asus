@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Canon Easy-PhotoPrint Editor
+GenericName=Photo & Layout Printing
+Comment=Canon Official Photo and Layout Editor
+Exec=chromium --app=https://ep-editor.canon/
+Icon=printer
+Terminal=false
+Categories=Graphics;Photography;Publishing;

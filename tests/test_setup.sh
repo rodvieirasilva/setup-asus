@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PASS=0
+FAIL=0
+
+pass() { echo "  [PASS] $1"; PASS=$((PASS + 1)); }
+fail() { echo "  [FAIL] $1" >&2; FAIL=$((FAIL + 1)); }
+
+echo "=== 1. Bash syntax checks (bash -n) ==="
+while IFS= read -r -d '' script; do
+    if bash -n "$script"; then
+        pass "bash -n ${script#"$ROOT_DIR"/}"
+    else
+        fail "bash -n ${script#"$ROOT_DIR"/}"
+    fi
+done < <(find "$ROOT_DIR" -maxdepth 2 -name '*.sh' -print0)
+
+echo "=== 2. ShellCheck (errors) ==="
+if command -v shellcheck >/dev/null 2>&1; then
+    while IFS= read -r -d '' script; do
+        if shellcheck -S error "$script"; then
+            pass "shellcheck ${script#"$ROOT_DIR"/}"
+        else
+            fail "shellcheck ${script#"$ROOT_DIR"/}"
+        fi
+    done < <(find "$ROOT_DIR" -maxdepth 2 -name '*.sh' -print0)
+else
+    echo "  [SKIP] shellcheck not installed"
+fi
+
+echo "=== 3. JSON config validation ==="
+while IFS= read -r -d '' jf; do
+    if python3 -m json.tool "$jf" >/dev/null 2>&1; then
+        pass "valid JSON: ${jf#"$ROOT_DIR"/}"
+    else
+        fail "invalid JSON: ${jf#"$ROOT_DIR"/}"
+    fi
+done < <(find "$ROOT_DIR/configs" -name '*.json' -print0)
+
+echo "=== 4. Required config files exist ==="
+required_files=(
+    "setup-asus.sh"
+    "init.sh"
+    "mount-nas.sh"
+    "configs/XCompose"
+    "configs/fcitx5/profile"
+    "configs/hypr/input.lua"
+    "configs/hypr/bindings.lua"
+    "configs/hypr/autostart.lua"
+    "configs/omarchy/shell.json"
+    "configs/omarchy/keyboard-layouts"
+    "configs/ssh/10-rvs-password.conf"
+    "configs/udev/99-asus-fan-pwm.rules"
+    "configs/systemd/user/mount-nas.service"
+    "configs/systemd/user/lan-mouse.service"
+    "configs/plymouth/rj/logo.png"
+    "configs/plymouth/rj/progress_bar.png"
+)
+for rel in "${required_files[@]}"; do
+    if [[ -s "$ROOT_DIR/$rel" ]]; then
+        pass "exists: $rel"
+    else
+        fail "missing or empty: $rel"
+    fi
+done
+
+echo "=== 5. Plymouth PNG validation ==="
+for img in configs/plymouth/rj/logo.png configs/plymouth/rj/progress_bar.png; do
+    if file "$ROOT_DIR/$img" | grep -q "PNG image data"; then
+        pass "valid PNG: $img"
+    else
+        fail "not a valid PNG: $img"
+    fi
+done
+
+echo "=== 6. Secret-leak check ==="
+if grep -rnE 'NAS_PASSWORD="[^$]|LINUX_PASSWORD="[^$]|secret=[A-Za-z0-9+/=]{16,}' \
+    "$ROOT_DIR"/*.sh "$ROOT_DIR/configs" >/dev/null 2>&1; then
+    fail "hardcoded secret detected in repository files!"
+else
+    pass "no hardcoded secrets detected"
+fi
+
+echo "=== 7. Path consistency check ==="
+if grep -q 'dev/scripts/init.sh' "$ROOT_DIR/setup-asus.sh"; then
+    fail "setup-asus.sh still references old dev/scripts/init.sh"
+else
+    pass "setup-asus.sh references dev/setup-asus/init.sh"
+fi
+
+echo ""
+echo "Summary: $PASS passed, $FAIL failed"
+[[ $FAIL -eq 0 ]]

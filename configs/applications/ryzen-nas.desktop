@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Ryzen NAS Remote Desktop
+Comment=Connect to Windows Ryzen NAS via RDP
+Exec=remmina -c /home/rvs/.local/share/remmina/ryzen-nas.remmina
+Icon=org.remmina.Remmina
+Terminal=false
+Categories=Network;RemoteAccess;
+StartupNotify=true

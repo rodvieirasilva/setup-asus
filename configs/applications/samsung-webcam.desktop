@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Samsung Webcam
+GenericName=Virtual Webcam
+Comment=Stream Samsung smartphone camera as virtual webcam
+Exec=omarchy-launch-tui /home/rvs/dev/scripts/samsung-webcam.sh
+Icon=camera-web
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=camera;webcam;samsung;scrcpy;video;v4l2;

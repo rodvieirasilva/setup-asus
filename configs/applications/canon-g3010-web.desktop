@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Canon G3010 Web Management
+GenericName=Printer Web Console
+Comment=Manage Canon PIXMA G3010 Printer Settings
+Exec=xdg-open http://192.168.15.31/
+Icon=printer
+Terminal=false
+Categories=Settings;HardwareSettings;

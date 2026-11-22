@@ -1,0 +1,13 @@
+[Unit]
+Description=Mount Ryzen NAS SMB Share
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=%h/dev/setup-asus/mount-nas.sh
+ExecStop=/usr/bin/gio mount -u smb://rvsil@192.168.15.18/nas
+
+[Install]
+WantedBy=default.target

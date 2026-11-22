@@ -1,0 +1,1 @@
+ACTION=="add|change", SUBSYSTEM=="hwmon", DRIVERS=="asus-nb-wmi", RUN+="/bin/sh -c 'chgrp wheel /sys$devpath/pwm1_enable && chmod 664 /sys$devpath/pwm1_enable'"

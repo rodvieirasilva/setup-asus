@@ -1,0 +1,2 @@
+# Allow passwordless management of v4l2loopback for Samsung Webcam
+ALL ALL=(ALL) NOPASSWD: /usr/bin/modprobe v4l2loopback *, /usr/bin/modprobe -r v4l2loopback, /usr/bin/rmmod v4l2loopback, /usr/bin/chmod 666 /dev/video*
