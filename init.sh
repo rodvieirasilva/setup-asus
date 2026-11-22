@@ -28,6 +28,7 @@ alias zed="zeditor"
 # 4. Convenient Navigation & Management Aliases
 alias reload-hypr="hyprctl reload && hyprctl configerrors"
 alias nas="cd $HOME/NAS 2>/dev/null || echo 'NAS not mounted'"
+alias nas-log="tail -n 50 $HOME/.local/state/setup-asus/mount-nas.log 2>/dev/null || journalctl --user -u mount-nas.service -n 30 --no-pager"
 alias scripts="cd $HOME/dev/setup-asus"
 alias setup-asus="cd $HOME/dev/setup-asus"
 alias rdp-nas="remmina -c \$HOME/.local/share/remmina/ryzen-nas.remmina"

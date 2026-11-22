@@ -58,7 +58,13 @@ run_as_user() {
     fi
 }
 
-echo "=== Starting Asus Laptop Setup for user: $TARGET_USER ==="
+LOG_DIR="$TARGET_HOME/.local/state/setup-asus"
+LOG_FILE="$LOG_DIR/setup-asus.log"
+mkdir -p "$LOG_DIR"
+chown "$TARGET_USER:$TARGET_USER" "$LOG_DIR" 2>/dev/null || true
+exec > >(tee -a "$LOG_FILE") 2>&1
+
+echo "=== [$(date '+%Y-%m-%d %H:%M:%S')] Starting Asus Laptop Setup for user: $TARGET_USER ==="
 
 if [[ ! -d "$CONFIGS_DIR" ]]; then
     echo "Error: Configurations directory not found at $CONFIGS_DIR" >&2
