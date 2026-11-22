@@ -1,42 +1,47 @@
 # setup-asus
 
-Complete provisioning scripts and dotfiles for the **ASUS K501UX** running **Omarchy Linux** (Arch + Hyprland + Quickshell).
+[![CI](https://github.com/rodvieirasilva/setup-asus/actions/workflows/ci.yml/badge.svg)](https://github.com/rodvieirasilva/setup-asus/actions/workflows/ci.yml)
+
+Personal provisioning scripts, dotfiles, and system policies for the **ASUS K501UX** running **Omarchy Linux** (Arch Linux + Hyprland + Quickshell).
+
+## Custom Boot Splash (`rj` Plymouth Theme)
+
+![RJ Blue Plymouth Boot Splash](configs/plymouth/rj/preview.png)
+
+> Rendered in **Great Vibes** calligraphy (`R ♥ J`) in sapphire/sky blue (`#7aa2f7` / `#7dcfff`) with a matching progress bar on Omarchy's `#1a1b26` background, installed as an independent Plymouth theme (`/usr/share/plymouth/themes/rj/`) so Omarchy updates never overwrite it.
+
+---
 
 ## What's Included
 
-- **Hyprland & Input** (`configs/hypr/`, `configs/XCompose`, `configs/fcitx5/`, `configs/omarchy/keyboard-layouts`):
-  - US-International layout with dead keys + `<dead_acute> <c>` $\rightarrow$ `ç` / `Ç` via `~/.XCompose` and Fcitx5 (`keyboard-us-intl`).
-  - Custom clipboard shortcuts, touchpad gestures, and lid-close clamshell policy.
-- **Omarchy Shell & Bar** (`configs/omarchy/shell.json`, `configs/omarchy/extensions/`):
-  - Bar layout with `rvs.asus-fan` ([`rodvieirasilva/omarchy-asus-fan`](https://github.com/rodvieirasilva/omarchy-asus-fan)), `dc.ai-usage`, `soundthis`, and Google Drive.
-  - Persistent `performance` power profile and stay-awake idle config.
-- **ASUS Fan Control udev Rule** (`configs/udev/99-asus-fan-pwm.rules`):
-  - Grants `wheel` group write permissions on `asus-nb-wmi` `pwm1_enable` (`0` = Full Speed, `2` = BIOS Auto).
-- **Custom RJ Blue Plymouth Boot Splash & Bootloader** (`configs/plymouth/rj/`):
-  - Personalized blue romantic `R ♥ J` calligraphy splash screen (Great Vibes font, matching blue progress bar on `#1a1b26`) and 5-second Limine boot timeout.
-- **OpenSSH Server** (`configs/ssh/10-rvs-password.conf`):
-  - Enables `sshd` for user `rvs` with password authentication (`PermitRootLogin no`) and UFW rate-limiting rule.
-- **Networking, NAS & Peripherals** (`mount-nas.sh`, `configs/systemd/`, `configs/lan-mouse/`, `configs/remmina/`):
-  - Auto-mounting Ryzen NAS SMB share (`~/NAS`) with boot-time network retry.
-  - Lan-Mouse, Canon PIXMA G3010 printer/scanner, PhoneCam (`v4l2loopback`), and lid/hibernation policies.
+| Area | Files | Details |
+| :--- | :--- | :--- |
+| **Hyprland & Input** | `configs/hypr/`, `configs/XCompose`, `configs/fcitx5/`, `configs/omarchy/keyboard-layouts` | US-International dead keys + `' + c` $\rightarrow$ `ç` / `Ç` via `~/.XCompose` & Fcitx5 (`keyboard-us-intl`), universal clipboard shortcuts, 3-finger gestures, clamshell lid policy |
+| **Omarchy Shell & Bar** | `configs/omarchy/shell.json`, `configs/omarchy/extensions/` | Custom top bar layout with `rvs.asus-fan` ([`omarchy-asus-fan`](https://github.com/rodvieirasilva/omarchy-asus-fan)), `dc.ai-usage`, `soundthis`, and Google Drive; `performance` AC power profile & stay-awake idle config |
+| **ASUS Fan Control** | `configs/udev/99-asus-fan-pwm.rules` | Grants `wheel` group write access to `asus-nb-wmi` `pwm1_enable` (`0` = Full Speed, `2` = BIOS Auto) |
+| **Boot Splash & Bootloader** | `configs/plymouth/rj/` | Blue `R ♥ J` Plymouth splash (`Theme=rj`) + 5-second Limine boot timeout + automatic `limine-mkinitcpio` UKI rebuild |
+| **OpenSSH Server** | `configs/ssh/10-rvs-password.conf` | Enables `sshd` for `rvs` with password auth (`PermitRootLogin no`) and UFW `limit 22/tcp` rule |
+| **NAS, Peripherals & Power** | `mount-nas.sh`, `configs/systemd/`, `configs/lan-mouse/`, `configs/remmina/`, `configs/sudoers.d/` | Auto-mounting Ryzen NAS SMB share (`~/NAS`) with boot-time network retry, Lan-Mouse, Canon PIXMA G3010 printer/scanner, PhoneCam (`v4l2loopback`), and lid/hibernation policies |
+
+---
 
 ## Usage
 
-1. Create `~/.credentials` (not tracked in git) with:
+1. Create `~/.credentials` (ignored by git):
    ```bash
-   LINUX_PASSWORD="..."
+   LINUX_PASSWORD="your-sudo-password"
    NAS_USER="rvsil"
-   NAS_PASSWORD="..."
+   NAS_PASSWORD="your-nas-password"
    ```
-2. Run the provisioning script:
+2. Run provisioning:
    ```bash
    ./setup-asus.sh
    ```
 
-## Tests
+## Tests & CI
 
 ```bash
 ./tests/test_setup.sh
 ```
 
-GitHub Actions automatically runs syntax validation, `shellcheck`, config integrity checks, and secret-leak checks on every push and pull request.
+GitHub Actions (`.github/workflows/ci.yml`) runs `bash -n`, `shellcheck`, JSON validation, required file checks, PNG validation, path consistency, and secret-leak checks on every push and pull request.
