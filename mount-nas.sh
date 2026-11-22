@@ -15,6 +15,13 @@ NAS_PASSWORD="${NAS_PASSWORD:-}"
 NAS_HOST="${NAS_HOST:-192.168.15.18}"
 NAS_SHARE="${NAS_SHARE:-nas}"
 UID_NUM="$(id -u)"
+GVFS_DIR="/run/user/${UID_NUM}/gvfs/smb-share:server=${NAS_HOST},share=${NAS_SHARE},user=${NAS_USER}"
+
+# Fast path: already mounted
+if [[ -d "$GVFS_DIR" ]]; then
+    ln -sfn "$GVFS_DIR" "$HOME/NAS"
+    exit 0
+fi
 
 if [[ -z "$NAS_PASSWORD" ]]; then
     echo "NAS_PASSWORD not set (configure it in ~/.credentials). Skipping mount." >&2

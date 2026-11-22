@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodically ensure Ryzen NAS SMB Share is mounted
+
+[Timer]
+OnBootSec=15s
+OnUnitActiveSec=2min
+Unit=mount-nas.service
+
+[Install]
+WantedBy=timers.target

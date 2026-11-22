@@ -116,6 +116,9 @@ if [[ -d "$CONFIGS_DIR/icons" ]]; then
 fi
 
 cp -v "$CONFIGS_DIR/systemd/user/mount-nas.service" "$TARGET_HOME/.config/systemd/user/mount-nas.service"
+if [[ -f "$CONFIGS_DIR/systemd/user/mount-nas.timer" ]]; then
+    cp -v "$CONFIGS_DIR/systemd/user/mount-nas.timer" "$TARGET_HOME/.config/systemd/user/mount-nas.timer"
+fi
 cp -v "$CONFIGS_DIR/systemd/user/lan-mouse.service" "$TARGET_HOME/.config/systemd/user/lan-mouse.service"
 if [[ -f "$CONFIGS_DIR/systemd/user/omarchy-fan-control.service" ]]; then
     cp -v "$CONFIGS_DIR/systemd/user/omarchy-fan-control.service" "$TARGET_HOME/.config/systemd/user/omarchy-fan-control.service"
@@ -196,6 +199,7 @@ fi
 echo "[-] Enabling systemd user services for $TARGET_USER..."
 run_as_user systemctl --user daemon-reload || true
 run_as_user systemctl --user enable mount-nas.service || true
+run_as_user systemctl --user enable --now mount-nas.timer || true
 run_as_user systemctl --user enable lan-mouse.service || true
 
 if run_as_user systemctl --user is-active --quiet mount-nas.service 2>/dev/null; then
