@@ -397,7 +397,7 @@ if [[ -f "$CONFIGS_DIR/plymouth/rj/logo.png" && -d /usr/share/plymouth/themes/om
             -e 's|^interface_branding_color:.*|interface_branding_color: 4|' \
             -e 's|^interface_help_color:.*|interface_help_color: 6|' \
             -e 's|^interface_help_color_bright:.*|interface_help_color_bright: 4|' \
-            -e 's|^term_background:.*|term_background: 001a1b26|' \
+            -e 's|^term_background:.*|term_background: ff1a1b26|' \
             /boot/limine.conf
         if ! run_sudo grep -q '^wallpaper:' /boot/limine.conf; then
             run_sudo sed -i '/^backdrop:/a wallpaper: boot():/rj-limine.png\nwallpaper_style: centered' /boot/limine.conf
