@@ -4,11 +4,15 @@
 
 Personal provisioning scripts, dotfiles, and system policies for the **ASUS K501UX** running **Omarchy Linux** (Arch Linux + Hyprland + Quickshell).
 
-## Custom Boot Splash (`rj` Plymouth Theme)
+## Bootloader & Loading Screen (`RJ` Blue Theme)
 
+### Limine Bootloader (5s auto-boot)
+![RJ Blue Limine Bootloader](configs/limine/preview.png)
+
+### Plymouth Loading Screen (`rj` theme)
 ![RJ Blue Plymouth Boot Splash](configs/plymouth/rj/preview.png)
 
-> Rendered in **Great Vibes** calligraphy (`R ♥ J`) in sapphire/sky blue (`#7aa2f7` / `#7dcfff`) with a matching progress bar on Omarchy's `#1a1b26` background, installed as an independent Plymouth theme (`/usr/share/plymouth/themes/rj/`) so Omarchy updates never overwrite it.
+> Rendered in **Great Vibes** calligraphy (`R ♥ J`) in sapphire/sky blue (`#7aa2f7` / `#7dcfff`) on Omarchy's `#1a1b26` background. Installed as an independent Plymouth theme (`/usr/share/plymouth/themes/rj/`) plus a matching Limine wallpaper (`/boot/rj-limine.png`, 5s timeout on `linux-omarchy`).
 
 ---
 
