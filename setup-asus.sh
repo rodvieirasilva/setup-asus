@@ -385,10 +385,22 @@ if [[ -f "$CONFIGS_DIR/plymouth/rj/logo.png" && -d /usr/share/plymouth/themes/om
     run_sudo chmod 0644 /usr/share/plymouth/themes/rj/logo.png /usr/share/plymouth/themes/rj/progress_bar.png
     run_sudo plymouth-set-default-theme rj || true
     if [[ -f /boot/limine.conf ]]; then
-        if run_sudo grep -q '^timeout:' /boot/limine.conf; then
-            run_sudo sed -i 's|^timeout:.*|timeout: 5|' /boot/limine.conf
-        else
-            run_sudo sed -i '1i timeout: 5' /boot/limine.conf
+        if [[ -f "$CONFIGS_DIR/limine/rj-limine.png" ]]; then
+            run_sudo cp -v "$CONFIGS_DIR/limine/rj-limine.png" /boot/rj-limine.png
+            run_sudo chmod 0600 /boot/rj-limine.png
+        fi
+        run_sudo sed -i \
+            -e 's|^timeout:.*|timeout: 5|' \
+            -e 's|^quiet:.*|quiet: no|' \
+            -e 's|^default_entry:.*|default_entry: 2|' \
+            -e 's|^interface_branding:.*|interface_branding: RJ|' \
+            -e 's|^interface_branding_color:.*|interface_branding_color: 4|' \
+            -e 's|^interface_help_color:.*|interface_help_color: 6|' \
+            -e 's|^interface_help_color_bright:.*|interface_help_color_bright: 4|' \
+            -e 's|^term_background:.*|term_background: 001a1b26|' \
+            /boot/limine.conf
+        if ! run_sudo grep -q '^wallpaper:' /boot/limine.conf; then
+            run_sudo sed -i '/^backdrop:/a wallpaper: boot():/rj-limine.png\nwallpaper_style: centered' /boot/limine.conf
         fi
     fi
     if command -v limine-mkinitcpio >/dev/null 2>&1; then
