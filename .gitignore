@@ -1,4 +1,6 @@
 .credentials
+.smbcredentials
+.client_secret*.json
 *.bak
 *.bak.*
 *.log

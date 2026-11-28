@@ -71,6 +71,27 @@ if [[ ! -d "$CONFIGS_DIR" ]]; then
     exit 1
 fi
 
+# Verify required local credential files (never committed to git)
+GDRIVE_CLIENT_SECRET_FILE=""
+if [[ -f "$TARGET_HOME/.client_secret.apps.googleusercontent.json" ]]; then
+    GDRIVE_CLIENT_SECRET_FILE="$TARGET_HOME/.client_secret.apps.googleusercontent.json"
+elif [[ -f "$TARGET_HOME/dev/.client_secret.apps.googleusercontent.json" ]]; then
+    GDRIVE_CLIENT_SECRET_FILE="$TARGET_HOME/dev/.client_secret.apps.googleusercontent.json"
+fi
+
+missing_creds=()
+[[ -f "$TARGET_HOME/.credentials" ]] || missing_creds+=("$TARGET_HOME/.credentials")
+[[ -f "$TARGET_HOME/.smbcredentials" ]] || missing_creds+=("$TARGET_HOME/.smbcredentials")
+[[ -n "$GDRIVE_CLIENT_SECRET_FILE" ]] || missing_creds+=("$TARGET_HOME/.client_secret.apps.googleusercontent.json")
+
+if (( ${#missing_creds[@]} > 0 )); then
+    echo "Error: Required credential file(s) missing:" >&2
+    for f in "${missing_creds[@]}"; do
+        echo "  - $f" >&2
+    done
+    exit 1
+fi
+
 # ------------------------------------------------------------------------------
 # 1. User Configurations Deployment
 # ------------------------------------------------------------------------------
@@ -215,8 +236,34 @@ else
     run_as_user systemctl --user start mount-nas.service || true
 fi
 
-# Enable Google Drive mount service if configured
+# Enable Google Drive mount service if configured and apply personal OAuth client_id/client_secret + dir cache
 if [[ -f "$TARGET_HOME/.config/omarchy-google-drive/rodvieirasilva/env" ]]; then
+    GDRIVE_ENV="$TARGET_HOME/.config/omarchy-google-drive/rodvieirasilva/env"
+    GDRIVE_RCLONE_CONF="$TARGET_HOME/.config/omarchy-google-drive/rodvieirasilva/rclone.conf"
+    if grep -q '^GOOGLEDRIVE_DIR_CACHE_TIME=' "$GDRIVE_ENV"; then
+        sed -i 's|^GOOGLEDRIVE_DIR_CACHE_TIME=.*|GOOGLEDRIVE_DIR_CACHE_TIME=8760h|' "$GDRIVE_ENV"
+    else
+        echo 'GOOGLEDRIVE_DIR_CACHE_TIME=8760h' >> "$GDRIVE_ENV"
+    fi
+    if [[ -f "$GDRIVE_RCLONE_CONF" && -n "$GDRIVE_CLIENT_SECRET_FILE" ]]; then
+        python3 - "$GDRIVE_CLIENT_SECRET_FILE" "$GDRIVE_RCLONE_CONF" <<'PY'
+import configparser, json, pathlib, sys
+cred = json.loads(pathlib.Path(sys.argv[1]).read_text())
+inner = cred.get("installed") or cred.get("web") or cred
+cid, csec = inner.get("client_id", ""), inner.get("client_secret", "")
+conf_path = pathlib.Path(sys.argv[2])
+cfg = configparser.ConfigParser()
+cfg.read(conf_path)
+if cid and csec and "rodvieirasilva" in cfg:
+    if not cfg["rodvieirasilva"].get("client_id") or not cfg["rodvieirasilva"].get("client_secret"):
+        cfg["rodvieirasilva"]["client_id"] = cid
+        cfg["rodvieirasilva"]["client_secret"] = csec
+        with conf_path.open("w") as f:
+            cfg.write(f)
+PY
+        chmod 600 "$GDRIVE_RCLONE_CONF"
+        chown "$TARGET_USER:$TARGET_USER" "$GDRIVE_ENV" "$GDRIVE_RCLONE_CONF"
+    fi
     run_as_user systemctl --user enable omarchy-google-drive-mount@rodvieirasilva.service || true
     run_as_user systemctl --user restart omarchy-google-drive-mount@rodvieirasilva.service || true
 fi

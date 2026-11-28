@@ -31,12 +31,10 @@ Personal provisioning scripts, dotfiles, and system policies for the **ASUS K501
 
 ## Usage
 
-1. Create `~/.credentials` (ignored by git):
-   ```bash
-   LINUX_PASSWORD="your-sudo-password"
-   NAS_USER="rvsil"
-   NAS_PASSWORD="your-nas-password"
-   ```
+1. Place the three required credential files in your home directory (never tracked in git):
+   - `~/.credentials` (`LINUX_PASSWORD`, `NAS_USER`, `NAS_PASSWORD`)
+   - `~/.smbcredentials` (SMB credentials)
+   - `~/.client_secret.apps.googleusercontent.json` (Google Cloud Desktop OAuth credentials for `rclone` Google Drive)
 2. Run provisioning:
    ```bash
    ./setup-asus.sh
