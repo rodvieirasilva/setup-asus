@@ -4,7 +4,7 @@ After=graphical-session.target
 PartOf=graphical-session.target
 
 [Service]
-ExecStart=%h/app/lan-mouse-linux-x86_64 daemon
+ExecStart=%h/app/lan-mouse-linux-x86_64 --capture-backend layer-shell daemon
 Restart=on-failure
 RestartSec=3
 

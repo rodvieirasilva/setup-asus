@@ -206,7 +206,8 @@ echo "[-] Enabling systemd user services for $TARGET_USER..."
 run_as_user systemctl --user daemon-reload || true
 run_as_user systemctl --user enable mount-nas.service || true
 run_as_user systemctl --user enable --now mount-nas.timer || true
-run_as_user systemctl --user enable lan-mouse.service || true
+# Keep lan-mouse manual (not auto-started) to avoid Hyprland input-capture issues; start on demand with `systemctl --user start lan-mouse.service`
+run_as_user systemctl --user disable lan-mouse.service 2>/dev/null || true
 
 if run_as_user systemctl --user is-active --quiet mount-nas.service 2>/dev/null; then
     run_as_user systemctl --user restart mount-nas.service || true
