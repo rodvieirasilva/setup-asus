@@ -605,6 +605,12 @@ Panel {
   }
 
   function applyRotateMenu() {
+    if (rotateMenuIndex === 4) {
+      var target = rotateMenuName
+      closeRotateMenu()
+      toggleDisplayPower(target)
+      return
+    }
     setRotation(rotateMenuName, rotateMenuIndex * 90)
     closeRotateMenu()
   }
@@ -903,7 +909,8 @@ Panel {
       onMoveRequested: function(dx, dy) {
         // An open rotate menu takes j/k.
         if (root.rotateMenuName !== "") {
-          if (dy !== 0) root.rotateMenuIndex = Math.max(0, Math.min(3, root.rotateMenuIndex + dy))
+          var maxIdx = root.enabledDisplayCount > 1 ? 4 : 3
+          if (dy !== 0) root.rotateMenuIndex = Math.max(0, Math.min(maxIdx, root.rotateMenuIndex + dy))
           return
         }
         if (!root.cursorActive) { root.cursorActive = true; return }
@@ -1528,6 +1535,24 @@ Panel {
                 root.setRotation(root.rotateMenuName, modelData[0])
                 root.closeRotateMenu()
               }
+            }
+          }
+
+          PanelSeparator {
+            visible: root.enabledDisplayCount > 1
+            foreground: root.bar.foreground
+          }
+
+          PopupMenuRow {
+            visible: root.enabledDisplayCount > 1
+            text: "Disable display"
+            checked: false
+            highlighted: root.rotateMenuIndex === 4
+            HoverHandler { onHoveredChanged: if (hovered) root.rotateMenuIndex = 4 }
+            onTriggered: {
+              var target = root.rotateMenuName
+              root.closeRotateMenu()
+              root.toggleDisplayPower(target)
             }
           }
         }
