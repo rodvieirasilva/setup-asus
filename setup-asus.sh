@@ -135,6 +135,7 @@ cp -v "$CONFIGS_DIR/mimeapps.list" "$TARGET_HOME/.config/mimeapps.list"
 
 cp -v "$CONFIGS_DIR/remmina/remmina.pref" "$TARGET_HOME/.config/remmina/remmina.pref"
 cp -v "$CONFIGS_DIR/remmina/ryzen-nas.remmina" "$TARGET_HOME/.local/share/remmina/ryzen-nas.remmina"
+rm -f "$TARGET_HOME/.config/autostart/remmina-applet.desktop"
 
 # Deploy application launchers
 if [[ -d "$CONFIGS_DIR/applications" ]]; then
