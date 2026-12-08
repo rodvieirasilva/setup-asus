@@ -1,6 +1,6 @@
 {
   "bar": {
-    "background": "none",
+    "background": "glassy",
     "layout": {
       "center": [
         {
@@ -61,8 +61,8 @@
           "id": "omarchy.tray"
         },
         {
+          "displayMode": "values",
           "id": "dc.ai-usage",
-          "displayMode": "name",
           "providerOrder": [
             "antigravity",
             "anthropic",
@@ -91,10 +91,13 @@
           "id": "omarchy.network"
         },
         {
+          "id": "omarchy.mv7plus"
+        },
+        {
           "id": "omarchy.audio"
         },
         {
-          "id": "omarchy.monitor"
+          "id": "rvs.monitor"
         },
         {
           "id": "rvs.asus-fan"
@@ -111,22 +114,30 @@
     },
     "position": "top"
   },
+  "cloneSourceRestores": [
+    "rvs.lock"
+  ],
+  "disabledPlugins": [
+    "omarchy.lock"
+  ],
   "dock": {
     "pinned": [
-      "org.gnome.Nautilus",
-      "chromium",
+      "folio",
       "foot",
       "omacalc",
-      "omawrite",
-      "X",
-      "YouTube"
+      "omawrite"
     ],
-    "position": "bottom"
+    "position": "bottom",
+    "visibility": "hidden"
   },
   "idle": {
     "lock": 0,
     "screensaver": 0
   },
-  "plugins": [],
+  "plugins": [
+    {
+      "id": "rvs.lock"
+    }
+  ],
   "version": 1
 }

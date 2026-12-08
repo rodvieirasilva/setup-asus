@@ -112,6 +112,11 @@ cp -v "$CONFIGS_DIR/hypr/autostart.lua" "$TARGET_HOME/.config/hypr/autostart.lua
 
 cp -v "$CONFIGS_DIR/omarchy/shell.json" "$TARGET_HOME/.config/omarchy/shell.json"
 cp -v "$CONFIGS_DIR/omarchy/keyboard-layouts" "$TARGET_HOME/.config/omarchy/keyboard-layouts"
+if [[ -d "$CONFIGS_DIR/omarchy/plugins/rvs.monitor" ]]; then
+    mkdir -p "$TARGET_HOME/.config/omarchy/plugins/rvs.monitor"
+    cp -v "$CONFIGS_DIR/omarchy/plugins/rvs.monitor/"* "$TARGET_HOME/.config/omarchy/plugins/rvs.monitor/"
+    chmod +x "$TARGET_HOME/.config/omarchy/plugins/rvs.monitor/toggle-monitor.sh"
+fi
 cp -v "$CONFIGS_DIR/XCompose" "$TARGET_HOME/.XCompose"
 if ! pgrep -u "$TARGET_UID" -x fcitx5 >/dev/null 2>&1 && [[ -f "$CONFIGS_DIR/fcitx5/profile" ]]; then
     mkdir -p "$TARGET_HOME/.config/fcitx5"
