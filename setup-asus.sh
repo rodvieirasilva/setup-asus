@@ -304,6 +304,96 @@ if [[ -n "${NAS_USER:-}" && -n "${NAS_PASSWORD:-}" ]] && command -v secret-tool 
 fi
 
 # ------------------------------------------------------------------------------
+# 4.1 RJ Branding: Boot Splash, Login Screen, Shutdown, Lock Screen & Screensaver
+# ------------------------------------------------------------------------------
+echo "[-] Applying RJ branding to boot splash, login screen, shutdown, lock screen and screensaver..."
+
+# Omarchy 4.6 uses Quickshell for both the boot/LUKS splash (omarchy-splash in
+# initramfs) and the greetd login screen (default/splash/greeter). Keep a
+# user-owned copy of the UI in /usr/local/share/rj-splash/ui with real file
+# copies (not symlinks, which Qt canonicalizes back to /usr/share/omarchy/)
+# and our own Logo.qml.
+OMARCHY_SPLASH_SRC=/usr/share/omarchy/default/splash
+RJ_SPLASH_ROOT=/usr/local/share/rj-splash
+if [[ -d "$OMARCHY_SPLASH_SRC/ui" && -f "$CONFIGS_DIR/splash/Logo.qml" ]]; then
+    run_sudo mkdir -p "$RJ_SPLASH_ROOT/ui"
+    for f in "$OMARCHY_SPLASH_SRC"/ui/*.qml; do
+        [[ ${f##*/} == Logo.qml ]] && continue
+        run_sudo rm -f "$RJ_SPLASH_ROOT/ui/${f##*/}"
+        run_sudo install -m 0644 "$f" "$RJ_SPLASH_ROOT/ui/${f##*/}"
+    done
+    run_sudo install -m 0644 "$CONFIGS_DIR/splash/Logo.qml" "$RJ_SPLASH_ROOT/ui/Logo.qml"
+    # The repo logo is 16-bit RGBA, which Qt's software renderer draws blank;
+    # an 8-bit copy renders everywhere (greeter, lock screen, initramfs).
+    if command -v magick >/dev/null 2>&1; then
+        magick "$CONFIGS_DIR/plymouth/rj/logo.png" -depth 8 /tmp/rj-splash-logo.png
+        run_sudo install -m 0644 /tmp/rj-splash-logo.png "$RJ_SPLASH_ROOT/logo.png"
+        rm -f /tmp/rj-splash-logo.png
+    else
+        run_sudo install -m 0644 "$CONFIGS_DIR/plymouth/rj/logo.png" "$RJ_SPLASH_ROOT/logo.png"
+    fi
+    run_sudo chmod 0755 "$RJ_SPLASH_ROOT" "$RJ_SPLASH_ROOT/ui"
+
+    # Install mkinitcpio hook + drop-in so Omarchy 4.6's omarchy-splash boot &
+    # LUKS unlock screen keeps the RJ logo across kernel and Omarchy updates.
+    if [[ -f "$CONFIGS_DIR/initcpio/install/rj-splash" && -f "$CONFIGS_DIR/mkinitcpio.conf.d/99-rj-splash.conf" ]]; then
+        run_sudo mkdir -p /etc/initcpio/install /etc/mkinitcpio.conf.d
+        run_sudo install -m 0644 "$CONFIGS_DIR/initcpio/install/rj-splash" /etc/initcpio/install/rj-splash
+        run_sudo install -m 0644 "$CONFIGS_DIR/mkinitcpio.conf.d/99-rj-splash.conf" /etc/mkinitcpio.conf.d/99-rj-splash.conf
+    fi
+
+    # greeter launcher + Hyprland config pointing at the RJ UI copy
+    run_sudo mkdir -p /etc/greetd
+    sed 's|/usr/share/omarchy/default/splash/greeter.lua|/etc/greetd/rj-greeter.lua|' \
+        "$OMARCHY_SPLASH_SRC/greeter" > /tmp/rj-greeter
+    sed 's|quickshell --path /usr/share/omarchy/default/splash/ui/greeter.qml|quickshell --path /usr/local/share/rj-splash/ui/greeter.qml|' \
+        "$OMARCHY_SPLASH_SRC/greeter.lua" > /tmp/rj-greeter.lua
+    run_sudo install -m 0755 /tmp/rj-greeter /etc/greetd/rj-greeter
+    run_sudo install -m 0644 /tmp/rj-greeter.lua /etc/greetd/rj-greeter.lua
+    rm -f /tmp/rj-greeter /tmp/rj-greeter.lua
+
+    if [[ -f /etc/greetd/config.toml ]]; then
+        if grep -q '^command = "/usr/share/omarchy/default/splash/greeter' /etc/greetd/config.toml; then
+            run_sudo sed -i 's|^command = "/usr/share/omarchy/default/splash/greeter|command = "/etc/greetd/rj-greeter|' /etc/greetd/config.toml
+        fi
+        echo "  Login screen takes the RJ branding at the next greetd start."
+    fi
+fi
+
+# Omarchy 4.6's ShutdownCover.qml and Plymouth shutdown both display
+# /var/lib/omarchy/login/shutdown.png on black. Replace the generated square
+# Omarchy icon with the 8-bit RJ shutdown logo.
+if [[ -f "$CONFIGS_DIR/plymouth/rj/shutdown.png" ]]; then
+    run_sudo install -d -m 0755 -o root -g root /var/lib/omarchy/login
+    run_sudo install -m 0644 "$CONFIGS_DIR/plymouth/rj/shutdown.png" /var/lib/omarchy/login/shutdown.png
+fi
+
+# The lock screen is the omarchy.lock shell plugin. Clone it once (the clone
+# replaces the built-in and survives updates) and add the RJ logo to the view.
+LOCK_CLONE="$TARGET_HOME/.config/omarchy/plugins/$TARGET_USER.lock"
+if [[ -f "$CONFIGS_DIR/lock/rj-lock-logo.qml" ]]; then
+    if [[ ! -d "$LOCK_CLONE" ]] && run_as_user command -v omarchy >/dev/null 2>&1; then
+        run_as_user omarchy plugin clone omarchy.lock || true
+    fi
+    if [[ -f "$LOCK_CLONE/LockView.qml" ]] && ! grep -q "RJ lock logo" "$LOCK_CLONE/LockView.qml"; then
+        echo "  Adding the RJ logo to the lock screen..."
+        run_as_user bash -c "cd '$LOCK_CLONE' &&
+            head -n -1 LockView.qml > LockView.qml.new &&
+            cat '$CONFIGS_DIR/lock/rj-lock-logo.qml' >> LockView.qml.new &&
+            echo '}' >> LockView.qml.new &&
+            mv LockView.qml.new LockView.qml"
+    fi
+fi
+
+# The idle screensaver's ASCII logo, through the same transcoder Omarchy's
+# branding menu uses (Appearance > Branding > Screensaver).
+if run_as_user command -v omarchy >/dev/null 2>&1 && [[ -f "$CONFIGS_DIR/plymouth/rj/logo.png" ]]; then
+    mkdir -p "$TARGET_HOME/.config/omarchy/branding"
+    run_as_user omarchy transcode ascii "$CONFIGS_DIR/plymouth/rj/logo.png" \
+        "$TARGET_HOME/.config/omarchy/branding/screensaver.txt" --width 80 || true
+fi
+
+# ------------------------------------------------------------------------------
 # 5. System-Wide Settings (Requires sudo)
 # ------------------------------------------------------------------------------
 echo "[-] Applying system-wide policies (sudo)..."
@@ -430,6 +520,10 @@ if [[ -f "$CONFIGS_DIR/plymouth/rj/logo.png" && -d /usr/share/plymouth/themes/om
         /usr/share/plymouth/themes/rj/rj.plymouth
     run_sudo cp -v "$CONFIGS_DIR/plymouth/rj/logo.png" /usr/share/plymouth/themes/rj/logo.png
     run_sudo cp -v "$CONFIGS_DIR/plymouth/rj/progress_bar.png" /usr/share/plymouth/themes/rj/progress_bar.png
+    if [[ -f "$CONFIGS_DIR/plymouth/rj/shutdown.png" ]]; then
+        run_sudo cp -v "$CONFIGS_DIR/plymouth/rj/shutdown.png" /usr/share/plymouth/themes/rj/shutdown.png
+        run_sudo chmod 0644 /usr/share/plymouth/themes/rj/shutdown.png
+    fi
     run_sudo chmod 0644 /usr/share/plymouth/themes/rj/logo.png /usr/share/plymouth/themes/rj/progress_bar.png
     run_sudo plymouth-set-default-theme rj || true
     if [[ -f /boot/limine.conf ]]; then
@@ -437,21 +531,25 @@ if [[ -f "$CONFIGS_DIR/plymouth/rj/logo.png" && -d /usr/share/plymouth/themes/om
             run_sudo cp -v "$CONFIGS_DIR/limine/rj-limine.png" /boot/rj-limine.png
             run_sudo chmod 0600 /boot/rj-limine.png
         fi
+        # Limine's interface_* colors are RRGGBB hex, not palette indices
+        # ("6" would mean #000006, black on the dark wallpaper).
         run_sudo sed -i \
             -e 's|^timeout:.*|timeout: 5|' \
             -e 's|^quiet:.*|quiet: no|' \
             -e 's|^default_entry:.*|default_entry: 2|' \
             -e 's|^interface_branding:.*|interface_branding: RJ|' \
-            -e 's|^interface_branding_color:.*|interface_branding_color: 4|' \
-            -e 's|^interface_help_color:.*|interface_help_color: 6|' \
-            -e 's|^interface_help_color_bright:.*|interface_help_color_bright: 4|' \
+            -e 's|^interface_branding_color:.*|interface_branding_color: 7aa2f7|' \
+            -e 's|^interface_help_color:.*|interface_help_color: 7dcfff|' \
+            -e 's|^interface_help_color_bright:.*|interface_help_color_bright: 7aa2f7|' \
             -e 's|^term_background:.*|term_background: ff1a1b26|' \
             /boot/limine.conf
         if ! run_sudo grep -q '^wallpaper:' /boot/limine.conf; then
             run_sudo sed -i '/^backdrop:/a wallpaper: boot():/rj-limine.png\nwallpaper_style: centered' /boot/limine.conf
         fi
     fi
-    if command -v limine-mkinitcpio >/dev/null 2>&1; then
+    if command -v omarchy-update-boot-splash >/dev/null 2>&1; then
+        run_sudo omarchy-update-boot-splash || true
+    elif command -v limine-mkinitcpio >/dev/null 2>&1; then
         run_sudo limine-mkinitcpio || true
     fi
 fi

@@ -1,0 +1,21 @@
+#!/bin/bash
+# Replaces Omarchy 4.6's boot splash wordmark in the initramfs with the RJ logo.
+# Enabled via /etc/mkinitcpio.conf.d/99-rj-splash.conf so kernel and Omarchy
+# updates automatically keep the RJ boot/LUKS unlock splash.
+
+build() {
+  [[ " ${HOOKS[*]} " == *" omarchy-splash "* ]] || return 0
+
+  if [[ -f /usr/local/share/rj-splash/ui/Logo.qml && -f /usr/local/share/rj-splash/logo.png ]]; then
+    add_file /usr/local/share/rj-splash/ui/Logo.qml /usr/lib/omarchy-splash/ui/Logo.qml 644
+    add_file /usr/local/share/rj-splash/logo.png /usr/local/share/rj-splash/logo.png 644
+  else
+    warning "rj-splash: /usr/local/share/rj-splash assets missing; keeping stock Omarchy boot logo"
+  fi
+}
+
+help() {
+  cat <<HELPEOF
+Replaces Omarchy 4.6's boot splash Logo.qml with the RJ logo image inside the initramfs.
+HELPEOF
+}

@@ -14,6 +14,10 @@ Personal provisioning scripts, dotfiles, and system policies for the **ASUS K501
 
 > Rendered in **Great Vibes** calligraphy (`R ♥ J`) in sapphire/sky blue (`#7aa2f7` / `#7dcfff`) on Omarchy's `#1a1b26` background. Installed as an independent Plymouth theme (`/usr/share/plymouth/themes/rj/`) plus a matching Limine wallpaper (`/boot/rj-limine.png`, 5s timeout on `linux-omarchy`).
 
+### Boot Splash, Login, Shutdown, Lock & Screensaver Branding (Omarchy 4.6)
+
+> Omarchy 4.6 replaced SDDM with `greetd`, Plymouth boot with `omarchy-splash` (Quickshell in initramfs), and logout/shutdown with `ShutdownCover.qml` + Plymouth reading `/var/lib/omarchy/login/shutdown.png`. `setup-asus.sh` keeps a user-owned copy of the splash UI in `/usr/local/share/rj-splash/ui/` with our RJ `Logo.qml`, installs an update-safe `rj-splash` mkinitcpio hook (`/etc/initcpio/install/rj-splash` + `/etc/mkinitcpio.conf.d/99-rj-splash.conf`) so the boot/LUKS unlock screen keeps the RJ logo across kernel/Omarchy updates, points `greetd` at `/etc/greetd/rj-greeter`, replaces `/var/lib/omarchy/login/shutdown.png` and `/usr/share/plymouth/themes/rj/shutdown.png` with the 8-bit RJ shutdown logo, clones `omarchy.lock` with the RJ logo, and generates the idle screensaver art from the same logo.
+
 ---
 
 ## What's Included

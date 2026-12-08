@@ -57,7 +57,12 @@ required_files=(
     "configs/systemd/user/lan-mouse.service"
     "configs/plymouth/rj/logo.png"
     "configs/plymouth/rj/progress_bar.png"
+    "configs/plymouth/rj/shutdown.png"
     "configs/limine/rj-limine.png"
+    "configs/splash/Logo.qml"
+    "configs/initcpio/install/rj-splash"
+    "configs/mkinitcpio.conf.d/99-rj-splash.conf"
+    "configs/lock/rj-lock-logo.qml"
 )
 for rel in "${required_files[@]}"; do
     if [[ -s "$ROOT_DIR/$rel" ]]; then
@@ -68,7 +73,7 @@ for rel in "${required_files[@]}"; do
 done
 
 echo "=== 5. Plymouth & Limine PNG validation ==="
-for img in configs/plymouth/rj/logo.png configs/plymouth/rj/progress_bar.png configs/limine/rj-limine.png; do
+for img in configs/plymouth/rj/logo.png configs/plymouth/rj/progress_bar.png configs/plymouth/rj/shutdown.png configs/limine/rj-limine.png; do
     if file "$ROOT_DIR/$img" | grep -q "PNG image data"; then
         pass "valid PNG: $img"
     else
