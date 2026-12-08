@@ -342,6 +342,18 @@ if [[ -d "$OMARCHY_SPLASH_SRC/ui" && -f "$CONFIGS_DIR/splash/Logo.qml" ]]; then
         run_sudo install -m 0644 "$CONFIGS_DIR/mkinitcpio.conf.d/99-rj-splash.conf" /etc/mkinitcpio.conf.d/99-rj-splash.conf
     fi
 
+    # Startup cover copy (used between login and desktop reveal) with RJ Logo.qml
+    if [[ -f /usr/share/omarchy/shell/startup-cover.qml && -f "$CONFIGS_DIR/splash/omarchy-launch-shell" ]]; then
+        run_sudo mkdir -p "$RJ_SPLASH_ROOT/startup-cover"
+        run_sudo ln -sfn /usr/share/omarchy/shell/Commons "$RJ_SPLASH_ROOT/startup-cover/Commons"
+        sed 's|Util\.fileUrl(Quickshell\.env("OMARCHY_PATH") + "/default/splash/ui/Logo\.qml")|Util.fileUrl("/usr/local/share/rj-splash/ui/Logo.qml")|' \
+            /usr/share/omarchy/shell/startup-cover.qml > /tmp/rj-startup-cover.qml
+        run_sudo install -m 0644 /tmp/rj-startup-cover.qml "$RJ_SPLASH_ROOT/startup-cover/startup-cover.qml"
+        rm -f /tmp/rj-startup-cover.qml
+        run_sudo chmod 0755 "$RJ_SPLASH_ROOT/startup-cover"
+        run_sudo install -m 0755 "$CONFIGS_DIR/splash/omarchy-launch-shell" /usr/local/bin/omarchy-launch-shell
+    fi
+
     # greeter launcher + Hyprland config pointing at the RJ UI copy
     run_sudo mkdir -p /etc/greetd
     sed 's|/usr/share/omarchy/default/splash/greeter.lua|/etc/greetd/rj-greeter.lua|' \

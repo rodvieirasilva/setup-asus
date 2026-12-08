@@ -1,0 +1,13 @@
+#!/bin/bash
+# Wrapper around Omarchy's omarchy-launch-shell that points startup-cover.qml
+# at /usr/local/share/rj-splash/startup-cover/startup-cover.qml (RJ logo) while
+# inheriting every future upstream change to /usr/bin/omarchy-launch-shell.
+
+RJ_COVER=/usr/local/share/rj-splash/startup-cover/startup-cover.qml
+STOCK=/usr/bin/omarchy-launch-shell
+
+if [[ -f "$RJ_COVER" ]]; then
+  exec bash <(sed 's|"$OMARCHY_PATH/shell/startup-cover.qml"|"/usr/local/share/rj-splash/startup-cover/startup-cover.qml"|g' "$STOCK") "$@"
+fi
+
+exec "$STOCK" "$@"

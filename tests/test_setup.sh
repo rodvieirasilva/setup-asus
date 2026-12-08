@@ -60,6 +60,7 @@ required_files=(
     "configs/plymouth/rj/shutdown.png"
     "configs/limine/rj-limine.png"
     "configs/splash/Logo.qml"
+    "configs/splash/omarchy-launch-shell"
     "configs/initcpio/install/rj-splash"
     "configs/mkinitcpio.conf.d/99-rj-splash.conf"
     "configs/lock/rj-lock-logo.qml"
