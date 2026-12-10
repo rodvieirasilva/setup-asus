@@ -124,10 +124,6 @@ if ! pgrep -u "$TARGET_UID" -x fcitx5 >/dev/null 2>&1 && [[ -f "$CONFIGS_DIR/fci
     chmod 600 "$TARGET_HOME/.config/fcitx5/profile"
 fi
 cp -v "$CONFIGS_DIR/backgrounds/black.png" "$TARGET_HOME/.config/omarchy/backgrounds/black.png"
-mkdir -p "$TARGET_HOME/.config/omarchy/extensions"
-if [[ -f "$CONFIGS_DIR/omarchy/extensions/omarchy-menu.jsonc" ]]; then
-    cp -v "$CONFIGS_DIR/omarchy/extensions/omarchy-menu.jsonc" "$TARGET_HOME/.config/omarchy/extensions/omarchy-menu.jsonc"
-fi
 
 cp -v "$CONFIGS_DIR/lan-mouse/config.toml" "$TARGET_HOME/.config/lan-mouse/config.toml"
 cp -v "$CONFIGS_DIR/gtk-3.0/bookmarks" "$TARGET_HOME/.config/gtk-3.0/bookmarks"
@@ -141,6 +137,7 @@ rm -f "$TARGET_HOME/.config/autostart/remmina-applet.desktop"
 if [[ -d "$CONFIGS_DIR/applications" ]]; then
     cp -v "$CONFIGS_DIR/applications/"*.desktop "$TARGET_HOME/.local/share/applications/"
 fi
+rm -f "$TARGET_HOME/.local/share/applications/samsung-webcam.desktop"
 
 # Deploy application icons
 mkdir -p "$TARGET_HOME/.local/share/icons/hicolor/scalable/apps"
@@ -153,9 +150,6 @@ if [[ -f "$CONFIGS_DIR/systemd/user/mount-nas.timer" ]]; then
     cp -v "$CONFIGS_DIR/systemd/user/mount-nas.timer" "$TARGET_HOME/.config/systemd/user/mount-nas.timer"
 fi
 cp -v "$CONFIGS_DIR/systemd/user/lan-mouse.service" "$TARGET_HOME/.config/systemd/user/lan-mouse.service"
-if [[ -f "$CONFIGS_DIR/systemd/user/omarchy-fan-control.service" ]]; then
-    cp -v "$CONFIGS_DIR/systemd/user/omarchy-fan-control.service" "$TARGET_HOME/.config/systemd/user/omarchy-fan-control.service"
-fi
 if [[ -f "$CONFIGS_DIR/systemd/user/omarchy-google-drive-mount@.service" ]]; then
     cp -v "$CONFIGS_DIR/systemd/user/omarchy-google-drive-mount@.service" "$TARGET_HOME/.config/systemd/user/omarchy-google-drive-mount@.service"
 fi
