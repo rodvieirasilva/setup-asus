@@ -30,6 +30,17 @@ Personal provisioning scripts, dotfiles, and system policies for the **ASUS K501
 | **Boot Splash & Bootloader** | `configs/plymouth/rj/` | Blue `R ♥ J` Plymouth splash (`Theme=rj`) + 5-second Limine boot timeout + automatic `limine-mkinitcpio` UKI rebuild |
 | **OpenSSH Server** | `configs/ssh/10-rvs-password.conf` | Enables `sshd` for `rvs` with password auth (`PermitRootLogin no`) and UFW `limit 22/tcp` rule |
 | **NAS, Peripherals & Power** | `mount-nas.sh`, `configs/systemd/`, `configs/lan-mouse/`, `configs/remmina/`, `configs/sudoers.d/` | Auto-mounting Ryzen NAS SMB share (`~/NAS`) with boot-time network retry, Lan-Mouse, Canon PIXMA G3010 printer/scanner, PhoneCam (`v4l2loopback`), and lid/hibernation policies |
+| **Memory & Swap** | `configs/sysctl.d/99-swapfile.conf`, `configs/systemd/oomd.conf.d/20-swap-limit.conf`, `utils/swapfile.sh` | 16 GiB btrfs overflow swapfile at `/swap/swapfile` (prio 0) behind Omarchy's zram (prio 100), `vm.swappiness=10` so cold pages reach disk before pressure spikes, and oomd's documented 90% swap limit instead of a local 85% override |
+
+---
+
+## Memory & Swap
+
+- **zram** (priority 100) is Omarchy's hot compressed swap and is left to its own `90-omarchy.conf` tuning (`min(ram/2, 8G)`, `lzo-rle`).
+- **Disk overflow** is `/swap/swapfile` at priority 0, kept at 16 GiB by `utils/swapfile.sh` (btrfs `mkswapfile`, NOCOW + preallocated). It is never shrunk.
+- **`vm.swappiness=10`** (`configs/sysctl.d/99-swapfile.conf`) overrides Omarchy's zram-only `vm.swappiness=1`, which leaves the disk swapfile idle until reclaim is already stalling.
+- **oomd** stays at the documented `SwapUsedLimit=90%` (`configs/systemd/oomd.conf.d/20-swap-limit.conf`); the local 85% override killed apps at ~16 GiB of swap before the disk swapfile was exhausted.
+- Hibernation remains disabled (§5.6). If it is ever re-enabled, run `sudo omarchy-hibernation-setup` after changing the swapfile size so `resume_offset` is refreshed.
 
 ---
 

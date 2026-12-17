@@ -56,8 +56,11 @@ required_files=(
     "configs/omarchy/plugins/rvs.monitor/toggle-monitor.sh"
     "configs/ssh/10-rvs-password.conf"
     "configs/udev/99-asus-fan-pwm.rules"
+    "configs/sysctl.d/99-swapfile.conf"
+    "configs/systemd/oomd.conf.d/20-swap-limit.conf"
     "configs/systemd/user/mount-nas.service"
     "configs/systemd/user/lan-mouse.service"
+    "utils/swapfile.sh"
     "configs/plymouth/rj/logo.png"
     "configs/plymouth/rj/progress_bar.png"
     "configs/plymouth/rj/shutdown.png"
@@ -98,6 +101,23 @@ if grep -q 'dev/scripts/init.sh' "$ROOT_DIR/setup-asus.sh"; then
     fail "setup-asus.sh still references old dev/scripts/init.sh"
 else
     pass "setup-asus.sh references dev/setup-asus/init.sh"
+fi
+
+echo "=== 8. Memory & swap configuration ==="
+if grep -qx 'vm.swappiness=10' "$ROOT_DIR/configs/sysctl.d/99-swapfile.conf"; then
+    pass "swappiness drop-in sets 10"
+else
+    fail "swappiness drop-in missing vm.swappiness=10"
+fi
+if grep -qx 'SwapUsedLimit=90%' "$ROOT_DIR/configs/systemd/oomd.conf.d/20-swap-limit.conf"; then
+    pass "oomd drop-in sets 90% swap limit"
+else
+    fail "oomd drop-in missing SwapUsedLimit=90%"
+fi
+if grep -q 'btrfs filesystem mkswapfile' "$ROOT_DIR/utils/swapfile.sh"; then
+    pass "swapfile helper uses btrfs mkswapfile"
+else
+    fail "swapfile helper does not create a btrfs swapfile"
 fi
 
 echo ""

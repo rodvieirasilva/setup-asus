@@ -566,6 +566,23 @@ if [[ -f "$CONFIGS_DIR/plymouth/rj/logo.png" && -d /usr/share/plymouth/themes/om
     fi
 fi
 
+# 5.12 Memory & Swap (16 GiB disk overflow behind zram)
+# Omarchy ships zram at prio 100 and vm.swappiness=1 tuned for zram-only.
+# A disk swapfile at prio 0 needs a higher swappiness or it stays idle until
+# reclaim is already critical; oomd's local 85% override also killed apps
+# before Omarchy's documented 90% swap limit.
+echo "[-] Configuring memory and swap..."
+run_sudo mkdir -p /etc/sysctl.d /etc/systemd/oomd.conf.d
+run_sudo cp -v "$CONFIGS_DIR/sysctl.d/99-swapfile.conf" /etc/sysctl.d/99-swapfile.conf
+run_sudo cp -v "$CONFIGS_DIR/systemd/oomd.conf.d/20-swap-limit.conf" /etc/systemd/oomd.conf.d/20-swap-limit.conf
+run_sudo sysctl --system >/dev/null || true
+run_sudo systemctl restart systemd-oomd 2>/dev/null || true
+if [[ -f "$SCRIPT_DIR/utils/swapfile.sh" ]]; then
+    run_sudo bash "$SCRIPT_DIR/utils/swapfile.sh" 16G
+else
+    echo "Warning: utils/swapfile.sh not found; skipping swapfile resize" >&2
+fi
+
 # ------------------------------------------------------------------------------
 # 6. Apply Hyprland & Shell Changes Live
 # ------------------------------------------------------------------------------

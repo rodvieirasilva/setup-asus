@@ -1,5 +1,6 @@
 [tools]
 gitleaks = "latest"
+shellcheck = "0.12.0"
 
 [tasks.secrets]
 description = "Scan git history and workspace for leaked credentials with gitleaks"
