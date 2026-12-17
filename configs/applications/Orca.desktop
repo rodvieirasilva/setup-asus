@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Orca
+GenericName=IDE
+Comment=Next-gen IDE for parallel agentic development
+Exec=/home/rvs/app/orca-linux.AppImage %U
+Icon=orca-ide
+Terminal=false
+Categories=Development;IDE;
+Keywords=agent;agents;AI;coding;terminal;git;worktree;
+MimeType=text/markdown;text/csv;text/tab-separated-values;x-scheme-handler/orca;
+StartupWMClass=orca
+StartupNotify=true
