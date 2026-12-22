@@ -5,3 +5,7 @@
 *.bak.*
 *.log
 .DS_Store
+
+# Machine-specific details (hardware, MACs, serials) - never commit
+device.local.txt
+*.local.txt
