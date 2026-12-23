@@ -517,6 +517,30 @@ if [[ -f "$CONFIGS_DIR/ssh/10-rvs-password.conf" ]]; then
     fi
 fi
 
+# 5.10b Authorize the PicoClaw agent on the Moto G8 Power for SSH key login
+# The local key pair and SSH config live in gitignored ssh.local/ so the
+# private key never enters git.
+PICOCLAW_PUBKEY_FILE="$SCRIPT_DIR/ssh.local/id_ed25519.pub"
+if [[ -f "$PICOCLAW_PUBKEY_FILE" ]]; then
+    echo "[-] Authorizing PicoClaw SSH key for $TARGET_USER..."
+    PICOCLAW_PUBKEY="$(tr -d '\r\n' < "$PICOCLAW_PUBKEY_FILE")"
+    if [[ -n "$PICOCLAW_PUBKEY" ]]; then
+        mkdir -p "$TARGET_HOME/.ssh"
+        chmod 700 "$TARGET_HOME/.ssh"
+        touch "$TARGET_HOME/.ssh/authorized_keys"
+        chmod 600 "$TARGET_HOME/.ssh/authorized_keys"
+        if ! grep -qF "$PICOCLAW_PUBKEY" "$TARGET_HOME/.ssh/authorized_keys"; then
+            printf '%s\n' "$PICOCLAW_PUBKEY" >> "$TARGET_HOME/.ssh/authorized_keys"
+            echo "  Added PicoClaw public key to $TARGET_HOME/.ssh/authorized_keys"
+        else
+            echo "  PicoClaw public key already authorized"
+        fi
+        chown -R "$TARGET_USER:$TARGET_USER" "$TARGET_HOME/.ssh"
+    fi
+else
+    echo "[i] No $PICOCLAW_PUBKEY_FILE - skipping PicoClaw SSH authorization"
+fi
+
 # 5.11 Custom RJ Blue Plymouth Theme & Limine 5s Boot Timeout
 if [[ -f "$CONFIGS_DIR/plymouth/rj/logo.png" && -d /usr/share/plymouth/themes/omarchy ]]; then
     echo "[-] Installing custom RJ blue Plymouth boot splash..."

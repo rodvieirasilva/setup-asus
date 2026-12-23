@@ -9,3 +9,6 @@
 # Machine-specific details (hardware, MACs, serials) - never commit
 device.local.txt
 *.local.txt
+
+# Local SSH config and key pair for the PicoClaw phone -> Asus bridge (never commit)
+ssh.local/

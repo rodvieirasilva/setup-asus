@@ -28,7 +28,7 @@ Personal provisioning scripts, dotfiles, and system policies for the **ASUS K501
 | **Omarchy Shell & Bar** | `configs/omarchy/shell.json`, `configs/omarchy/extensions/` | Custom top bar layout with `rvs.asus-fan` ([`omarchy-asus-fan`](https://github.com/rodvieirasilva/omarchy-asus-fan)), `dc.ai-usage`, `soundthis`, and Google Drive; `performance` AC power profile & stay-awake idle config |
 | **ASUS Fan Control** | `configs/udev/99-asus-fan-pwm.rules` | Grants `wheel` group write access to `asus-nb-wmi` `pwm1_enable` (`0` = Full Speed, `2` = BIOS Auto) |
 | **Boot Splash & Bootloader** | `configs/plymouth/rj/` | Blue `R ♥ J` Plymouth splash (`Theme=rj`) + 5-second Limine boot timeout + automatic `limine-mkinitcpio` UKI rebuild |
-| **OpenSSH Server** | `configs/ssh/10-rvs-password.conf` | Enables `sshd` for `rvs` with password auth (`PermitRootLogin no`) and UFW `limit 22/tcp` rule |
+| **OpenSSH Server** | `configs/ssh/10-rvs-password.conf`, `ssh.local/` (ignored) | Enables `sshd` for `rvs` with password auth (`PermitRootLogin no`), UFW `limit 22/tcp`, and authorizes the PicoClaw phone agent key from gitignored `ssh.local/id_ed25519.pub` |
 | **NAS, Peripherals & Power** | `mount-nas.sh`, `configs/systemd/`, `configs/lan-mouse/`, `configs/remmina/`, `configs/sudoers.d/` | Auto-mounting Ryzen NAS SMB share (`~/NAS`) with boot-time network retry, Lan-Mouse, Canon PIXMA G3010 printer/scanner, PhoneCam (`v4l2loopback`), and lid/hibernation policies |
 | **Memory & Swap** | `configs/sysctl.d/99-swapfile.conf`, `configs/systemd/oomd.conf.d/20-swap-limit.conf`, `utils/swapfile.sh` | 16 GiB btrfs overflow swapfile at `/swap/swapfile` (prio 0) behind Omarchy's zram (prio 100), `vm.swappiness=10` so cold pages reach disk before pressure spikes, and oomd's documented 90% swap limit instead of a local 85% override |
 
@@ -50,7 +50,11 @@ Personal provisioning scripts, dotfiles, and system policies for the **ASUS K501
    - `~/.credentials` (`LINUX_PASSWORD`, `NAS_USER`, `NAS_PASSWORD`)
    - `~/.smbcredentials` (SMB credentials)
    - `~/.client_secret.apps.googleusercontent.json` (Google Cloud Desktop OAuth credentials for `rclone` Google Drive)
-2. Run provisioning:
+2. Optionally keep the phone SSH client files in gitignored `ssh.local/` (a backup of the key pair and client config used by PicoClaw on the Moto G8 Power):
+   - `ssh.local/id_ed25519` and `ssh.local/id_ed25519.pub` (the public key is added to `~/.ssh/authorized_keys` by `setup-asus.sh`)
+   - `ssh.local/config` (the `Host asus` client config installed on the phone)
+   - `ssh.local/known_hosts` and `ssh.local/authorized_keys` (local copies)
+3. Run provisioning:
    ```bash
    ./setup-asus.sh
    ```
