@@ -150,6 +150,15 @@ if [[ -f "$CONFIGS_DIR/systemd/user/mount-nas.timer" ]]; then
     cp -v "$CONFIGS_DIR/systemd/user/mount-nas.timer" "$TARGET_HOME/.config/systemd/user/mount-nas.timer"
 fi
 cp -v "$CONFIGS_DIR/systemd/user/lan-mouse.service" "$TARGET_HOME/.config/systemd/user/lan-mouse.service"
+if [[ -f "$CONFIGS_DIR/systemd/user/process-compose.service" ]]; then
+    cp -v "$CONFIGS_DIR/systemd/user/process-compose.service" "$TARGET_HOME/.config/systemd/user/process-compose.service"
+fi
+if [[ -f "$CONFIGS_DIR/process-compose/process-compose.yaml" ]]; then
+    mkdir -p "$TARGET_HOME/.config/process-compose/logs"
+    sed "s|/home/rvs|$TARGET_HOME|g" "$CONFIGS_DIR/process-compose/process-compose.yaml" \
+        > "$TARGET_HOME/.config/process-compose/process-compose.yaml"
+    echo "Installed $TARGET_HOME/.config/process-compose/process-compose.yaml"
+fi
 if [[ -f "$CONFIGS_DIR/systemd/user/omarchy-google-drive-mount@.service" ]]; then
     cp -v "$CONFIGS_DIR/systemd/user/omarchy-google-drive-mount@.service" "$TARGET_HOME/.config/systemd/user/omarchy-google-drive-mount@.service"
 fi
@@ -171,6 +180,17 @@ chown -h "$TARGET_USER:$TARGET_USER" "$TARGET_HOME/.local/bin/zed"
 if [[ -f "$TARGET_HOME/dev/lan-mouse/target/release/lan-mouse" ]]; then
     ln -sf "$TARGET_HOME/dev/lan-mouse/target/release/lan-mouse" "$TARGET_HOME/.local/bin/lan-mouse"
     chown -h "$TARGET_USER:$TARGET_USER" "$TARGET_HOME/.local/bin/lan-mouse"
+fi
+
+# Ensure process-compose binary is installed via mise and linked into ~/.local/bin
+if run_as_user command -v mise >/dev/null 2>&1; then
+    echo "[-] Ensuring process-compose is installed via mise..."
+    run_as_user mise install process-compose@latest >/dev/null 2>&1 || true
+    PC_BIN="$(run_as_user mise which process-compose 2>/dev/null || true)"
+    if [[ -n "$PC_BIN" && -x "$PC_BIN" ]]; then
+        ln -sf "$PC_BIN" "$TARGET_HOME/.local/bin/process-compose"
+        chown -h "$TARGET_USER:$TARGET_USER" "$TARGET_HOME/.local/bin/process-compose"
+    fi
 fi
 
 # Ensure PhoneCam (Rust + Qt Quick virtual webcam) is installed
@@ -195,6 +215,7 @@ chown -R "$TARGET_USER:$TARGET_USER" \
     "$TARGET_HOME/.config/lan-mouse" \
     "$TARGET_HOME/.config/gtk-3.0" \
     "$TARGET_HOME/.config/remmina" \
+    "$TARGET_HOME/.config/process-compose" \
     "$TARGET_HOME/.config/systemd" \
     "$TARGET_HOME/.config/mimeapps.list" \
     "$TARGET_HOME/.local/share/remmina" \
@@ -234,6 +255,14 @@ if run_as_user systemctl --user is-active --quiet mount-nas.service 2>/dev/null;
     run_as_user systemctl --user restart mount-nas.service || true
 else
     run_as_user systemctl --user start mount-nas.service || true
+fi
+
+# Enable unified host process-compose supervisor (API :9001, MCP :9002)
+if [[ -f "$TARGET_HOME/.config/systemd/user/process-compose.service" && -x "$TARGET_HOME/.local/bin/process-compose" ]]; then
+    run_as_user systemctl --user enable process-compose.service || true
+    if ! run_as_user systemctl --user is-active --quiet process-compose.service 2>/dev/null; then
+        run_as_user systemctl --user start process-compose.service || true
+    fi
 fi
 
 # Enable Google Drive mount service if configured and apply personal OAuth client_id/client_secret + dir cache

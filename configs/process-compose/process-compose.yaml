@@ -1,0 +1,68 @@
+# Central process-compose configuration for all homelab services running on asus.
+# Installed to ~/.config/process-compose/process-compose.yaml by setup-asus.sh
+# Managed by systemd user unit: ~/.config/systemd/user/process-compose.service
+# API / UI:  http://<asus-ip>:9001   (compatible with process-compose-webui on motog8power)
+# MCP (SSE): http://<asus-ip>:9002
+# CLI:       process-compose process list -p 9001
+#            process-compose attach -p 9001
+version: "0.5"
+
+log_location: /home/rvs/.config/process-compose/logs/process-compose.log
+log_level: info
+log_length: 1000
+
+mcp_server:
+  host: "0.0.0.0"
+  port: 9002
+  transport: "sse"
+  expose_control_tools: true
+  trusted_hosts:
+    - "*"
+
+processes:
+  rj-home-migrate:
+    working_dir: /home/rvs/dev/rj-home-skill
+    command: |
+      set -a
+      [ -f "$HOME/.config/rj-home-skill/env" ] && . "$HOME/.config/rj-home-skill/env"
+      [ -f ./.env ] && . ./.env
+      set +a
+      exec "$HOME/.local/bin/rj-home-server" --migrate-only
+    availability:
+      restart: "no"
+
+  rj-home-server:
+    working_dir: /home/rvs/dev/rj-home-skill
+    command: |
+      set -a
+      [ -f "$HOME/.config/rj-home-skill/env" ] && . "$HOME/.config/rj-home-skill/env"
+      [ -f ./.env ] && . ./.env
+      set +a
+      exec "$HOME/.local/bin/rj-home-server"
+    depends_on:
+      rj-home-migrate:
+        condition: process_completed_successfully
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8787
+        path: /healthz
+      initial_delay_seconds: 1
+      period_seconds: 5
+      timeout_seconds: 2
+      failure_threshold: 10
+    liveness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8787
+        path: /healthz
+      initial_delay_seconds: 5
+      period_seconds: 15
+      timeout_seconds: 2
+      failure_threshold: 3
+    availability:
+      restart: always
+      backoff_seconds: 3
+    shutdown:
+      signal: 15
+      timeout_seconds: 10

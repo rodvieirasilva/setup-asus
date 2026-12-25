@@ -60,6 +60,8 @@ required_files=(
     "configs/systemd/oomd.conf.d/20-swap-limit.conf"
     "configs/systemd/user/mount-nas.service"
     "configs/systemd/user/lan-mouse.service"
+    "configs/systemd/user/process-compose.service"
+    "configs/process-compose/process-compose.yaml"
     "utils/swapfile.sh"
     "configs/plymouth/rj/logo.png"
     "configs/plymouth/rj/progress_bar.png"
@@ -118,6 +120,18 @@ if grep -q 'btrfs filesystem mkswapfile' "$ROOT_DIR/utils/swapfile.sh"; then
     pass "swapfile helper uses btrfs mkswapfile"
 else
     fail "swapfile helper does not create a btrfs swapfile"
+fi
+
+echo "=== 9. Unified process-compose host supervisor ==="
+if grep -q -- '--address 0.0.0.0 -p 9001 -t=false' "$ROOT_DIR/configs/systemd/user/process-compose.service"; then
+    pass "process-compose.service listens on 0.0.0.0:9001 headless"
+else
+    fail "process-compose.service missing --address 0.0.0.0 -p 9001 -t=false"
+fi
+if grep -q 'port: 9002' "$ROOT_DIR/configs/process-compose/process-compose.yaml"; then
+    pass "process-compose.yaml enables MCP server on port 9002"
+else
+    fail "process-compose.yaml missing MCP server on port 9002"
 fi
 
 echo ""
