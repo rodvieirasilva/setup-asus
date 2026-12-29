@@ -176,14 +176,16 @@ mkdir -p "$TARGET_HOME/.local/bin"
 ln -sf /usr/bin/zeditor "$TARGET_HOME/.local/bin/zed"
 chown -h "$TARGET_USER:$TARGET_USER" "$TARGET_HOME/.local/bin/zed"
 
-# Ensure lan-mouse binary symlink exists (if built in ~/dev/lan-mouse)
-if [[ -f "$TARGET_HOME/dev/lan-mouse/target/release/lan-mouse" ]]; then
-    ln -sf "$TARGET_HOME/dev/lan-mouse/target/release/lan-mouse" "$TARGET_HOME/.local/bin/lan-mouse"
-    chown -h "$TARGET_USER:$TARGET_USER" "$TARGET_HOME/.local/bin/lan-mouse"
-fi
-
-# Ensure process-compose binary is installed via mise and linked into ~/.local/bin
+# Ensure mise-managed binaries (lan-mouse, process-compose) are installed and linked into ~/.local/bin
 if run_as_user command -v mise >/dev/null 2>&1; then
+    echo "[-] Ensuring lan-mouse is installed via mise (GitHub Releases)..."
+    run_as_user mise install "github:feschber/lan-mouse@latest" >/dev/null 2>&1 || true
+    LM_DIR="$(run_as_user mise where "github:feschber/lan-mouse@latest" 2>/dev/null || true)"
+    if [[ -n "$LM_DIR" && -x "$LM_DIR/lan-mouse" ]]; then
+        ln -sf "$LM_DIR/lan-mouse" "$TARGET_HOME/.local/bin/lan-mouse"
+        chown -h "$TARGET_USER:$TARGET_USER" "$TARGET_HOME/.local/bin/lan-mouse"
+    fi
+
     echo "[-] Ensuring process-compose is installed via mise..."
     run_as_user mise install process-compose@latest >/dev/null 2>&1 || true
     PC_BIN="$(run_as_user mise which process-compose 2>/dev/null || true)"
@@ -248,7 +250,7 @@ echo "[-] Enabling systemd user services for $TARGET_USER..."
 run_as_user systemctl --user daemon-reload || true
 run_as_user systemctl --user enable mount-nas.service || true
 run_as_user systemctl --user enable --now mount-nas.timer || true
-# Keep lan-mouse manual (not auto-started) to avoid Hyprland input-capture issues; start on demand with `systemctl --user start lan-mouse.service`
+# Keep lan-mouse manual (not auto-started); toggle on demand with `utils/lan-mouse-toggle.sh` or `systemctl --user start lan-mouse.service`
 run_as_user systemctl --user disable lan-mouse.service 2>/dev/null || true
 
 if run_as_user systemctl --user is-active --quiet mount-nas.service 2>/dev/null; then

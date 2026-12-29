@@ -134,6 +134,32 @@ else
     fail "process-compose.yaml missing MCP server on port 9002"
 fi
 
+echo "=== 10. Lan-Mouse upstream release setup ==="
+if grep -rnE 'dev/lan-mouse|app/lan-mouse-linux-x86_64' \
+    "$ROOT_DIR/setup-asus.sh" \
+    "$ROOT_DIR/init.sh" \
+    "$ROOT_DIR/configs/applications/de.feschber.LanMouse.desktop" \
+    "$ROOT_DIR/configs/systemd/user/lan-mouse.service" >/dev/null 2>&1; then
+    fail "stale local-build or ~/app lan-mouse path still present"
+else
+    pass "no stale local-build or ~/app lan-mouse paths"
+fi
+if grep -qx 'ExecStart=%h/.local/bin/lan-mouse daemon' "$ROOT_DIR/configs/systemd/user/lan-mouse.service"; then
+    pass "lan-mouse.service runs %h/.local/bin/lan-mouse daemon"
+else
+    fail "lan-mouse.service missing ExecStart=%h/.local/bin/lan-mouse daemon"
+fi
+if grep -qx 'Exec=lan-mouse' "$ROOT_DIR/configs/applications/de.feschber.LanMouse.desktop"; then
+    pass "LanMouse desktop entry uses Exec=lan-mouse"
+else
+    fail "LanMouse desktop entry missing Exec=lan-mouse"
+fi
+if grep -q 'github:feschber/lan-mouse@latest' "$ROOT_DIR/setup-asus.sh"; then
+    pass "setup-asus.sh installs lan-mouse from GitHub releases via mise"
+else
+    fail "setup-asus.sh missing mise github:feschber/lan-mouse@latest install"
+fi
+
 echo ""
 echo "Summary: $PASS passed, $FAIL failed"
 [[ $FAIL -eq 0 ]]

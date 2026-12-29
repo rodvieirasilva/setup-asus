@@ -4,15 +4,10 @@
 # Sourced automatically in every interactive bash session via ~/.bashrc.
 # ==============================================================================
 
-# 1. Lan-Mouse Aliases (prefers patched PR #507 build in ~/dev if available)
-if [[ -x "$HOME/dev/lan-mouse/target/release/lan-mouse" ]]; then
-    alias lan-mouse="$HOME/dev/lan-mouse/target/release/lan-mouse"
-    alias lan-mouse-cli="$HOME/dev/lan-mouse/target/release/lan-mouse cli"
-    alias lm="$HOME/dev/lan-mouse/target/release/lan-mouse"
-elif [[ -f "$HOME/app/lan-mouse-linux-x86_64" ]]; then
-    alias lan-mouse="$HOME/app/lan-mouse-linux-x86_64"
-    alias lan-mouse-cli="$HOME/app/lan-mouse-linux-x86_64 cli"
-    alias lm="$HOME/app/lan-mouse-linux-x86_64"
+# 1. Lan-Mouse Shortcuts (binary managed via mise and linked in ~/.local/bin/lan-mouse)
+if command -v lan-mouse >/dev/null 2>&1; then
+    alias lan-mouse-cli="lan-mouse cli"
+    alias lm="lan-mouse"
 fi
 
 # 2. Source private credentials if available
