@@ -1,8 +1,9 @@
-# OpenTelemetry hostmetrics collector config for Asus (Arch Linux / Omarchy).
+# OpenTelemetry collector config for Asus (Arch Linux / Omarchy).
 # Installed to ~/.config/otelcol/otelcol.yaml by setup-asus.sh.
-# Populates OpenObserve -> Infrastructure -> Hosts as "asus".
+# Ships host metrics (Infrastructure -> Hosts "asus"), process-compose JSON logs
+# (-> homelab_logs), and provides a local OTLP HTTP relay on 127.0.0.1:4318.
 #
-# OPENOBSERVE_AUTH_B64 is computed at startup from ~/.credentials.
+# OPENOBSERVE_AUTH_B64 is loaded from 0600 ~/.config/otelcol/.auth_b64.
 
 extensions:
   health_check:
@@ -35,6 +36,27 @@ receivers:
         exclude:
           interfaces: ["^lo$", "^docker.*", "^br-.*", "^veth.*", "^virbr.*"]
           match_type: regexp
+
+  filelog/process_compose:
+    include:
+      - /home/rvs/.config/process-compose/logs/process-compose.log
+    start_at: end
+    poll_interval: 2s
+    operators:
+      - type: json_parser
+        parse_from: body
+        on_error: drop
+      - type: filter
+        expr: 'attributes.process == "otelcol-host"'
+      - type: move
+        from: attributes.message
+        to: body
+        if: 'attributes.message != nil'
+
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
 
 processors:
   memory_limiter:
@@ -72,6 +94,12 @@ exporters:
       Authorization: "Basic ${env:OPENOBSERVE_AUTH_B64}"
       stream-name: default
     compression: gzip
+  otlphttp/openobserve_logs:
+    endpoint: http://observe.home.arpa/api/default
+    headers:
+      Authorization: "Basic ${env:OPENOBSERVE_AUTH_B64}"
+      stream-name: homelab_logs
+    compression: gzip
 
 service:
   extensions: [health_check]
@@ -84,4 +112,12 @@ service:
     metrics/hostmetrics:
       receivers: [hostmetrics]
       processors: [memory_limiter, resource/host, batch]
+      exporters: [otlphttp/openobserve]
+    logs/homelab:
+      receivers: [filelog/process_compose, otlp]
+      processors: [memory_limiter, resource/host, batch]
+      exporters: [otlphttp/openobserve_logs]
+    traces/homelab:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
       exporters: [otlphttp/openobserve]
