@@ -110,7 +110,7 @@ service:
       level: none
   pipelines:
     metrics/hostmetrics:
-      receivers: [hostmetrics]
+      receivers: [hostmetrics, otlp]
       processors: [memory_limiter, resource/host, batch]
       exporters: [otlphttp/openobserve]
     logs/homelab:

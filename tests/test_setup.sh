@@ -63,6 +63,9 @@ required_files=(
     "configs/systemd/user/process-compose.service"
     "configs/process-compose/process-compose.yaml"
     "configs/otelcol/otelcol.yaml"
+    "configs/obi/obi.yaml"
+    "configs/systemd/system/obi-netflows.service"
+    "utils/install-obi.sh"
     "utils/swapfile.sh"
     "configs/plymouth/rj/logo.png"
     "configs/plymouth/rj/progress_bar.png"
@@ -138,6 +141,16 @@ if grep -q 'otelcol-host:' "$ROOT_DIR/configs/process-compose/process-compose.ya
     pass "process-compose.yaml runs otelcol-host agent"
 else
     fail "process-compose.yaml missing otelcol-host agent"
+fi
+if grep -q 'obi_network_flow_bytes:' "$ROOT_DIR/configs/obi/obi.yaml" && grep -q 'name: motog8power' "$ROOT_DIR/configs/obi/obi.yaml"; then
+    pass "obi.yaml configures eBPF network flows with named homelab CIDRs"
+else
+    fail "obi.yaml missing obi_network_flow_bytes or named CIDRs"
+fi
+if grep -q 'ExecStart=/usr/local/bin/obi -config /etc/obi/obi.yaml' "$ROOT_DIR/configs/systemd/system/obi-netflows.service"; then
+    pass "obi-netflows.service runs /usr/local/bin/obi with /etc/obi/obi.yaml"
+else
+    fail "obi-netflows.service missing expected ExecStart"
 fi
 
 echo "=== 10. Lan-Mouse upstream release setup ==="

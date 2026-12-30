@@ -1,0 +1,70 @@
+# OpenTelemetry eBPF Instrumentation (OBI) — Network Flows Only for Asus.
+# Installed to /etc/obi/obi.yaml by setup-asus.sh (and run by obi-netflows.service).
+#
+# Captures socket-level network flows via lightweight eBPF socket_filter and
+# exports obi_network_flow_bytes to local otelcol-host (127.0.0.1:4318), which
+# attaches host.name=asus + host.id=asus and forwards to OpenObserve.
+#
+# Named CIDRs matching OpenObserve host_name values ("asus", "motog8power",
+# "dragonboard", "ryzen", "mibox4") render as connected Host nodes in
+# OpenObserve -> Infrastructure -> Hosts -> Dependencies.
+
+log_level: warn
+
+metrics:
+  features:
+    - network
+
+otel_metrics_export:
+  endpoint: http://127.0.0.1:4318
+  protocol: http/protobuf
+  interval: 30s
+  features:
+    - network
+
+network:
+  enable: true
+  source: socket_filter
+  direction: both
+  exclude_interfaces:
+    - lo
+    - docker0
+    - br-*
+    - veth*
+    - virbr*
+  cidrs:
+    - cidr: 192.168.15.8/32
+      name: asus
+    - cidr: 192.168.15.16/32
+      name: asus
+    - cidr: 192.168.15.188/32
+      name: motog8power
+    - cidr: 192.168.15.96/32
+      name: dragonboard
+    - cidr: 192.168.15.18/32
+      name: ryzen
+    - cidr: 192.168.15.211/32
+      name: mibox4
+    - cidr: 192.168.15.210/32
+      name: philips-tv
+    - cidr: 192.168.15.31/32
+      name: canon-printer
+    - cidr: 192.168.15.1/32
+      name: vivo-router
+    - cidr: 192.168.15.0/24
+      name: homelab-lan
+    - cidr: 100.64.0.0/10
+      name: tailscale
+    - cidr: 0.0.0.0/0
+      name: internet
+    - cidr: "::/0"
+      name: internet-v6
+
+attributes:
+  select:
+    obi_network_flow_bytes:
+      include:
+        - src.cidr
+        - dst.cidr
+        - direction
+        - transport

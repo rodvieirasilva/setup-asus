@@ -657,6 +657,12 @@ else
     echo "Warning: utils/swapfile.sh not found; skipping swapfile resize" >&2
 fi
 
+# 5.13 OpenTelemetry eBPF Network Flows (OBI -> otelcol-host -> OpenObserve)
+if [[ -f "$SCRIPT_DIR/utils/install-obi.sh" && -e /sys/kernel/btf/vmlinux ]]; then
+    echo "[-] Installing OBI eBPF network flows service..."
+    run_sudo bash "$SCRIPT_DIR/utils/install-obi.sh" || true
+fi
+
 # ------------------------------------------------------------------------------
 # 6. Apply Hyprland & Shell Changes Live
 # ------------------------------------------------------------------------------
