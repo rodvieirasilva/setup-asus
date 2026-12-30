@@ -11,6 +11,11 @@ log_location: /home/rvs/.config/process-compose/logs/process-compose.log
 log_level: info
 log_length: 1000
 
+environment:
+  - NO_COLOR=1
+  - CLICOLOR=0
+  - RUST_LOG_STYLE=never
+
 mcp_server:
   host: "0.0.0.0"
   port: 9002
@@ -48,7 +53,7 @@ processes:
         port: 8787
         path: /healthz
       initial_delay_seconds: 1
-      period_seconds: 5
+      period_seconds: 15
       timeout_seconds: 2
       failure_threshold: 10
     liveness_probe:
@@ -57,7 +62,7 @@ processes:
         port: 8787
         path: /healthz
       initial_delay_seconds: 5
-      period_seconds: 15
+      period_seconds: 30
       timeout_seconds: 2
       failure_threshold: 3
     availability:
