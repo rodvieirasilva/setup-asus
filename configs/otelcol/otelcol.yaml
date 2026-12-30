@@ -1,0 +1,87 @@
+# OpenTelemetry hostmetrics collector config for Asus (Arch Linux / Omarchy).
+# Installed to ~/.config/otelcol/otelcol.yaml by setup-asus.sh.
+# Populates OpenObserve -> Infrastructure -> Hosts as "asus".
+#
+# OPENOBSERVE_AUTH_B64 is computed at startup from ~/.credentials.
+
+extensions:
+  health_check:
+    endpoint: 127.0.0.1:13133
+
+receivers:
+  hostmetrics:
+    collection_interval: 30s
+    scrapers:
+      cpu:
+        metrics:
+          system.cpu.utilization:
+            enabled: true
+      memory:
+        metrics:
+          system.memory.utilization:
+            enabled: true
+      load:
+      disk:
+        exclude:
+          devices: ["^loop.*", "^ram.*", "^zram.*"]
+          match_type: regexp
+      filesystem:
+        # Report only the main btrfs root volume (excludes 100%-full efivarfs,
+        # AppImage mounts, and remote FUSE mounts).
+        include_mount_points:
+          mount_points: ["/"]
+          match_type: strict
+      network:
+        exclude:
+          interfaces: ["^lo$", "^docker.*", "^br-.*", "^veth.*", "^virbr.*"]
+          match_type: regexp
+
+processors:
+  memory_limiter:
+    check_interval: 5s
+    limit_mib: 64
+    spike_limit_mib: 16
+  resource/host:
+    attributes:
+      - key: host.name
+        value: asus
+        action: upsert
+      - key: host.id
+        value: asus
+        action: upsert
+      - key: host.arch
+        value: amd64
+        action: upsert
+      - key: os.type
+        value: linux
+        action: upsert
+      - key: os.description
+        value: "Arch Linux / Omarchy (Asus)"
+        action: upsert
+      - key: deployment.environment
+        value: homelab
+        action: upsert
+  batch:
+    send_batch_size: 1024
+    timeout: 15s
+
+exporters:
+  otlphttp/openobserve:
+    endpoint: http://observe.home.arpa/api/default
+    headers:
+      Authorization: "Basic ${env:OPENOBSERVE_AUTH_B64}"
+      stream-name: default
+    compression: gzip
+
+service:
+  extensions: [health_check]
+  telemetry:
+    logs:
+      level: warn
+    metrics:
+      level: none
+  pipelines:
+    metrics/hostmetrics:
+      receivers: [hostmetrics]
+      processors: [memory_limiter, resource/host, batch]
+      exporters: [otlphttp/openobserve]

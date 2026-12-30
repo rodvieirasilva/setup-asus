@@ -159,6 +159,10 @@ if [[ -f "$CONFIGS_DIR/process-compose/process-compose.yaml" ]]; then
         > "$TARGET_HOME/.config/process-compose/process-compose.yaml"
     echo "Installed $TARGET_HOME/.config/process-compose/process-compose.yaml"
 fi
+if [[ -f "$CONFIGS_DIR/otelcol/otelcol.yaml" ]]; then
+    mkdir -p "$TARGET_HOME/.config/otelcol"
+    cp -v "$CONFIGS_DIR/otelcol/otelcol.yaml" "$TARGET_HOME/.config/otelcol/otelcol.yaml"
+fi
 if [[ -f "$CONFIGS_DIR/systemd/user/omarchy-google-drive-mount@.service" ]]; then
     cp -v "$CONFIGS_DIR/systemd/user/omarchy-google-drive-mount@.service" "$TARGET_HOME/.config/systemd/user/omarchy-google-drive-mount@.service"
 fi
@@ -195,6 +199,16 @@ if run_as_user command -v mise >/dev/null 2>&1; then
     fi
 fi
 
+# Ensure minimal OpenTelemetry hostmetrics collector (otelcol-host) is built
+if [[ ! -x "$TARGET_HOME/.local/bin/otelcol-host" && -d "$TARGET_HOME/dev/setup-motog8power/submodules/opentelemetry-collector" ]]; then
+    echo "[-] Building minimal otelcol-host (linux/amd64)..."
+    run_as_user bash -c "cd '$TARGET_HOME/dev/setup-motog8power' && \
+        mkdir -p .build/openobserve && \
+        (cd submodules/opentelemetry-collector/cmd/builder && go build -o '$TARGET_HOME/dev/setup-motog8power/.build/openobserve/ocb' .) && \
+        CGO_ENABLED=0 GOOS=linux GOARCH=amd64 .build/openobserve/ocb --config=openobserve/otelcol-manifest.yaml --ldflags='-s -w' && \
+        install -m 0755 .build/openobserve/otelcol-src/otelcol-host '$TARGET_HOME/.local/bin/otelcol-host'" || true
+fi
+
 # Ensure PhoneCam (Rust + Qt Quick virtual webcam) is installed
 if [[ -d "$TARGET_HOME/dev/phonecam" ]]; then
     echo "[-] Installing/updating PhoneCam..."
@@ -218,6 +232,7 @@ chown -R "$TARGET_USER:$TARGET_USER" \
     "$TARGET_HOME/.config/gtk-3.0" \
     "$TARGET_HOME/.config/remmina" \
     "$TARGET_HOME/.config/process-compose" \
+    "$TARGET_HOME/.config/otelcol" \
     "$TARGET_HOME/.config/systemd" \
     "$TARGET_HOME/.config/mimeapps.list" \
     "$TARGET_HOME/.local/share/remmina" \

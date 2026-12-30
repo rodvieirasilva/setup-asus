@@ -62,6 +62,7 @@ required_files=(
     "configs/systemd/user/lan-mouse.service"
     "configs/systemd/user/process-compose.service"
     "configs/process-compose/process-compose.yaml"
+    "configs/otelcol/otelcol.yaml"
     "utils/swapfile.sh"
     "configs/plymouth/rj/logo.png"
     "configs/plymouth/rj/progress_bar.png"
@@ -132,6 +133,11 @@ if grep -q 'port: 9002' "$ROOT_DIR/configs/process-compose/process-compose.yaml"
     pass "process-compose.yaml enables MCP server on port 9002"
 else
     fail "process-compose.yaml missing MCP server on port 9002"
+fi
+if grep -q 'otelcol-host:' "$ROOT_DIR/configs/process-compose/process-compose.yaml"; then
+    pass "process-compose.yaml runs otelcol-host agent"
+else
+    fail "process-compose.yaml missing otelcol-host agent"
 fi
 
 echo "=== 10. Lan-Mouse upstream release setup ==="

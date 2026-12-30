@@ -66,3 +66,27 @@ processes:
     shutdown:
       signal: 15
       timeout_seconds: 10
+
+  otelcol-host:
+    working_dir: /home/rvs/.config/otelcol
+    command: |
+      set -a
+      [ -f "$HOME/.credentials" ] && . "$HOME/.credentials"
+      set +a
+      export OPENOBSERVE_AUTH_B64="$(printf '%s:%s' "${OPENOBSERVE_USER:-admin@local.arpa}" "${OPENOBSERVE_PASSWORD:-}" | base64 -w0)"
+      exec "$HOME/.local/bin/otelcol-host" --config="$HOME/.config/otelcol/otelcol.yaml"
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 13133
+        path: /
+      initial_delay_seconds: 2
+      period_seconds: 5
+      timeout_seconds: 2
+      failure_threshold: 10
+    availability:
+      restart: always
+      backoff_seconds: 5
+    shutdown:
+      signal: 15
+      timeout_seconds: 10
