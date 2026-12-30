@@ -162,6 +162,10 @@ fi
 if [[ -f "$CONFIGS_DIR/otelcol/otelcol.yaml" ]]; then
     mkdir -p "$TARGET_HOME/.config/otelcol"
     cp -v "$CONFIGS_DIR/otelcol/otelcol.yaml" "$TARGET_HOME/.config/otelcol/otelcol.yaml"
+    if [[ -n "${OPENOBSERVE_PASSWORD:-}" ]]; then
+        (umask 077 && printf '%s:%s' "${OPENOBSERVE_USER:-admin@local.arpa}" "$OPENOBSERVE_PASSWORD" | base64 -w0 > "$TARGET_HOME/.config/otelcol/.auth_b64")
+        chmod 600 "$TARGET_HOME/.config/otelcol/.auth_b64"
+    fi
 fi
 if [[ -f "$CONFIGS_DIR/systemd/user/omarchy-google-drive-mount@.service" ]]; then
     cp -v "$CONFIGS_DIR/systemd/user/omarchy-google-drive-mount@.service" "$TARGET_HOME/.config/systemd/user/omarchy-google-drive-mount@.service"

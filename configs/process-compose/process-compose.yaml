@@ -70,11 +70,8 @@ processes:
   otelcol-host:
     working_dir: /home/rvs/.config/otelcol
     command: |
-      set -a
-      [ -f "$HOME/.credentials" ] && . "$HOME/.credentials"
-      set +a
-      export OPENOBSERVE_AUTH_B64="$(printf '%s:%s' "${OPENOBSERVE_USER:-admin@local.arpa}" "${OPENOBSERVE_PASSWORD:-}" | base64 -w0)"
-      exec "$HOME/.local/bin/otelcol-host" --config="$HOME/.config/otelcol/otelcol.yaml"
+      export OPENOBSERVE_AUTH_B64="$(cat /home/rvs/.config/otelcol/.auth_b64 2>/dev/null)"
+      exec /home/rvs/.local/bin/otelcol-host --config=/home/rvs/.config/otelcol/otelcol.yaml
     readiness_probe:
       http_get:
         host: 127.0.0.1
