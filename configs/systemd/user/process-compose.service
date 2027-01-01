@@ -9,8 +9,15 @@ Type=simple
 WorkingDirectory=%h
 Environment="PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
 Environment="PC_DISABLE_TUI=1"
+Environment="PROCESS_COMPOSE_BIND_ADDR=127.0.0.1"
+EnvironmentFile=-%h/.config/process-compose/service.env
 ExecStartPre=/usr/bin/mkdir -p %h/.config/process-compose/logs
-ExecStart=%h/.local/bin/process-compose up -f %h/.config/process-compose/process-compose.yaml --address 0.0.0.0 -p 9001 -t=false
+ExecStart=%h/.local/bin/process-compose up -f %h/.config/process-compose/process-compose.yaml --address ${PROCESS_COMPOSE_BIND_ADDR} -p 9001 -t=false
+# process-compose echoes every child stdout/stderr line to its own stdout,
+# duplicating ~/.config/process-compose/logs/process-compose.log (which
+# otelcol-host ships). Discard stdout and keep only stderr in a log file.
+StandardOutput=null
+StandardError=append:%h/.config/process-compose/logs/process-compose.stderr.log
 Restart=always
 RestartSec=3
 TimeoutStopSec=20

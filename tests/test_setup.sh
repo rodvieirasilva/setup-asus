@@ -127,10 +127,25 @@ else
 fi
 
 echo "=== 9. Unified process-compose host supervisor ==="
-if grep -q -- '--address 0.0.0.0 -p 9001 -t=false' "$ROOT_DIR/configs/systemd/user/process-compose.service"; then
-    pass "process-compose.service listens on 0.0.0.0:9001 headless"
+if grep -qx 'Environment="PROCESS_COMPOSE_BIND_ADDR=127.0.0.1"' "$ROOT_DIR/configs/systemd/user/process-compose.service"; then
+    pass "process-compose.service binds the API to 127.0.0.1 by default"
 else
-    fail "process-compose.service missing --address 0.0.0.0 -p 9001 -t=false"
+    fail "process-compose.service missing Environment=\"PROCESS_COMPOSE_BIND_ADDR=127.0.0.1\""
+fi
+if grep -q -- 'ExecStart=%h/.local/bin/process-compose up -f %h/.config/process-compose/process-compose.yaml --address ${PROCESS_COMPOSE_BIND_ADDR} -p 9001 -t=false' "$ROOT_DIR/configs/systemd/user/process-compose.service"; then
+    pass "process-compose.service listens on \${PROCESS_COMPOSE_BIND_ADDR}:9001 headless"
+else
+    fail "process-compose.service missing --address \${PROCESS_COMPOSE_BIND_ADDR} -p 9001 -t=false"
+fi
+if grep -qx 'StandardOutput=null' "$ROOT_DIR/configs/systemd/user/process-compose.service"; then
+    pass "process-compose.service discards duplicated child stdout"
+else
+    fail "process-compose.service missing StandardOutput=null"
+fi
+if grep -qx 'StandardError=append:%h/.config/process-compose/logs/process-compose.stderr.log' "$ROOT_DIR/configs/systemd/user/process-compose.service"; then
+    pass "process-compose.service appends stderr to process-compose.stderr.log"
+else
+    fail "process-compose.service missing StandardError=append:%h/.config/process-compose/logs/process-compose.stderr.log"
 fi
 if grep -q 'port: 9002' "$ROOT_DIR/configs/process-compose/process-compose.yaml"; then
     pass "process-compose.yaml enables MCP server on port 9002"
@@ -177,6 +192,73 @@ if grep -q 'github:feschber/lan-mouse@latest' "$ROOT_DIR/setup-asus.sh"; then
     pass "setup-asus.sh installs lan-mouse from GitHub releases via mise"
 else
     fail "setup-asus.sh missing mise github:feschber/lan-mouse@latest install"
+fi
+
+echo "=== 11. OpenTelemetry collector (otelcol-host) ==="
+OTEL_CONFIG="$ROOT_DIR/configs/otelcol/otelcol.yaml"
+if grep -q 'force_flush_period: 0' "$OTEL_CONFIG"; then
+    pass "otelcol.yaml filelog disables force flush (force_flush_period: 0)"
+else
+    fail "otelcol.yaml filelog missing force_flush_period: 0"
+fi
+if grep -q 'on_truncate: read_new' "$OTEL_CONFIG"; then
+    pass "otelcol.yaml filelog resumes at the new end on truncation (on_truncate: read_new)"
+else
+    fail "otelcol.yaml filelog missing on_truncate: read_new"
+fi
+if grep -q 'on_error: send' "$OTEL_CONFIG" && ! grep -q 'on_error: drop' "$OTEL_CONFIG"; then
+    pass "otelcol.yaml json_parser keeps non-JSON lines (on_error: send, no on_error: drop)"
+else
+    fail "otelcol.yaml json_parser must use on_error: send and no on_error: drop"
+fi
+if grep -Fq 'expr: '\''attributes.process == "otelcol-host"'\''' "$OTEL_CONFIG"; then
+    pass "otelcol.yaml drops the collector's own (otelcol-host) log lines"
+else
+    fail "otelcol.yaml missing otelcol-host filter"
+fi
+if grep -q 'key: deployment.environment.name' "$OTEL_CONFIG" && ! grep -q 'key: deployment.environment$' "$OTEL_CONFIG"; then
+    pass "otelcol.yaml uses deployment.environment.name (not the legacy deployment.environment)"
+else
+    fail "otelcol.yaml must use deployment.environment.name without legacy deployment.environment"
+fi
+if grep -q 'key: host.name' "$OTEL_CONFIG" && grep -q 'value: asus' "$OTEL_CONFIG"; then
+    pass "otelcol.yaml sets host.name=asus resource attribute"
+else
+    fail "otelcol.yaml missing host.name=asus resource attribute"
+fi
+if grep -q 'endpoint: 127.0.0.1:4318' "$OTEL_CONFIG"; then
+    pass "otelcol.yaml OTLP/HTTP receiver listens on 127.0.0.1:4318"
+else
+    fail "otelcol.yaml missing OTLP/HTTP receiver on 127.0.0.1:4318"
+fi
+if grep -q 'endpoint: 127.0.0.1:13133' "$OTEL_CONFIG"; then
+    pass "otelcol.yaml health_check listens on 127.0.0.1:13133"
+else
+    fail "otelcol.yaml missing health_check on 127.0.0.1:13133"
+fi
+if grep -q 'stream-name: homelab_logs' "$OTEL_CONFIG" && grep -q 'receivers: \[filelog/process_compose, otlp\]' "$OTEL_CONFIG"; then
+    pass "otelcol.yaml logs/homelab pipeline ships filelog+otlp to homelab_logs"
+else
+    fail "otelcol.yaml missing logs/homelab pipeline or homelab_logs exporter"
+fi
+if python3 -c 'import yaml' >/dev/null 2>&1; then
+    if python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$OTEL_CONFIG" >/dev/null 2>&1; then
+        pass "otelcol.yaml is valid YAML"
+    else
+        fail "otelcol.yaml is not valid YAML"
+    fi
+else
+    echo "  [SKIP] PyYAML not installed"
+fi
+if [[ -x "$HOME/.local/bin/otelcol-host" ]]; then
+    if OPENOBSERVE_AUTH_B64="$(cat "$HOME/.config/otelcol/.auth_b64" 2>/dev/null || echo test)" \
+        "$HOME/.local/bin/otelcol-host" validate --config="$OTEL_CONFIG" >/dev/null 2>&1; then
+        pass "otelcol-host validate --config=configs/otelcol/otelcol.yaml"
+    else
+        fail "otelcol-host validate --config=configs/otelcol/otelcol.yaml"
+    fi
+else
+    echo "  [SKIP] otelcol-host not installed"
 fi
 
 echo ""
